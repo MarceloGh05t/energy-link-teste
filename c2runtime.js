@@ -15295,11 +15295,17 @@ ip.installCamera=function(){
  }
  var wx=function(v){return move(this,v,0,nx);}, wy=function(v){return move(this,v,1,ny);};
  var wb=function(){
-  if(this.runtime===r&&starting===this){
+  var entering=this.runtime===r&&starting===this;
+  if(entering){
    starting=null;active=null;
    this.scrollX=r.original_width/2;this.scrollY=r.original_height/2;
   }
-  return nb.apply(this,arguments);
+  var result=nb.apply(this,arguments);
+  if(entering&&r.fullscreen_mode===4){
+   for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
+   r.redraw=true;
+  }
+  return result;
  };
  var ws=function(){
   if(this.runtime!==r)return ns.apply(this,arguments);
