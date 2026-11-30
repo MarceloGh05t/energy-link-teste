@@ -15246,10 +15246,8 @@ ip.onCreate=function(){
   try{
    var oldW=r.original_width, oldH=r.original_height;
    var layout=r.running_layout;
-   if(layout){
-    layout.scrollX+=(rw-oldW)/2;
-    layout.scrollY+=(rh-oldH)/2;
-   }
+   var cameraX=layout?layout.scrollX:0;
+   var cameraY=layout?layout.scrollY:0;
    self.portrait=portrait;r.original_width=rw;r.original_height=rh;
    if(!self.anchorReady){
     r.parallax_x_origin=self.baseX;r.parallax_y_origin=self.baseY;
@@ -15258,6 +15256,8 @@ ip.onCreate=function(){
    var result=self.native.call(r,w,h,true);
    r.aspect_scale=(r.width/r.height>rw/rh)?r.height/rh:r.width/rw;
    if(layout){
+    layout.scrollX=cameraX+(rw-oldW)/2;
+    layout.scrollY=cameraY+(rh-oldH)/2;
     layout.boundScrolling();
     for(var i=0;i<layout.layers.length;i++)layout.layers[i].updateViewport(null);
    }
@@ -20545,15 +20545,15 @@ cr.behaviors.scrollto = function(runtime)
 	behaviorProto.acts = new Acts();
 }());
 cr.getObjectRefTable = function () { return [
-	cr.plugins_.Function,
-	cr.plugins_.LocalStorage,
-	cr.plugins_.Mouse,
-	cr.plugins_.Spritefont2,
-	cr.plugins_.Sprite,
-	cr.plugins_.Text,
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
 	cr.plugins_.Button,
+	cr.plugins_.Function,
+	cr.plugins_.LocalStorage,
+	cr.plugins_.Text,
+	cr.plugins_.Spritefont2,
+	cr.plugins_.Mouse,
+	cr.plugins_.Sprite,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
 	cr.behaviors.scrollto,
