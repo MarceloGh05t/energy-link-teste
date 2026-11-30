@@ -15288,7 +15288,7 @@ ip.installCamera=function(){
    var scale=l.getMinLayerScale(), size=axis?l.height:l.width, draw=axis?r.draw_height:r.draw_width;
    if(!(scale>0&&draw>0&&size>=0))return native.call(l,v);
    var half=draw/scale/2;
-   target=half*2>=size?size/2:Math.max(half,Math.min(size-half,target));
+   target=half*2>=size?half:Math.max(half,Math.min(size-half,target));
   }
   if(l[pos]!==target){l[pos]=target;r.redraw=true;}
   st[last]=target;
@@ -15304,7 +15304,14 @@ ip.installCamera=function(){
  var ws=function(){
   if(this.runtime!==r)return ns.apply(this,arguments);
   starting=this;active=null;
-  try{return ns.apply(this,arguments);}finally{starting=null;}
+  try{
+   var result=ns.apply(this,arguments);
+   if(r.running_layout===this&&r.fullscreen_mode===4){
+    for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
+    r.redraw=true;
+   }
+   return result;
+  }finally{starting=null;}
  };
  proto.scrollToX=wx;proto.scrollToY=wy;proto.boundScrolling=wb;proto.startRunning=ws;
  function capture(l){
@@ -20600,11 +20607,11 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
 	cr.plugins_.Button,
-	cr.plugins_.Function,
 	cr.plugins_.LocalStorage,
+	cr.plugins_.Function,
+	cr.plugins_.Sprite,
 	cr.plugins_.Mouse,
 	cr.plugins_.Text,
-	cr.plugins_.Sprite,
 	cr.plugins_.Spritefont2,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
