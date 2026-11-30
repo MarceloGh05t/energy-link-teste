@@ -15288,36 +15288,31 @@ ip.installCamera=function(){
    var scale=l.getMinLayerScale(), size=axis?l.height:l.width, draw=axis?r.draw_height:r.draw_width;
    if(!(scale>0&&draw>0&&size>=0))return native.call(l,v);
    var half=draw/scale/2;
-   target=half*2>=size?half:Math.max(half,Math.min(size-half,target));
+   target=half*2>=size?size/2:Math.max(half,Math.min(size-half,target));
   }
   if(l[pos]!==target){l[pos]=target;r.redraw=true;}
   st[last]=target;
  }
  var wx=function(v){return move(this,v,0,nx);}, wy=function(v){return move(this,v,1,ny);};
  var wb=function(){
-  var entering=this.runtime===r&&starting===this;
-  if(entering){
+  if(this.runtime===r&&starting===this){
    starting=null;active=null;
    this.scrollX=r.original_width/2;this.scrollY=r.original_height/2;
+   if(r.fullscreen_mode===4){
+    var result=nb.apply(this,arguments);
+    this.scrollX=r.original_width/2;this.scrollY=r.original_height/2;
+    var st=getState(this);
+    st.x=st.lastX=this.scrollX;st.y=st.lastY=this.scrollY;
+    r.redraw=true;
+    return result;
+   }
   }
-  var result=nb.apply(this,arguments);
-  if(entering&&r.fullscreen_mode===4){
-   for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
-   r.redraw=true;
-  }
-  return result;
+  return nb.apply(this,arguments);
  };
  var ws=function(){
   if(this.runtime!==r)return ns.apply(this,arguments);
   starting=this;active=null;
-  try{
-   var result=ns.apply(this,arguments);
-   if(r.running_layout===this&&r.fullscreen_mode===4){
-    for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
-    r.redraw=true;
-   }
-   return result;
-  }finally{starting=null;}
+  try{return ns.apply(this,arguments);}finally{starting=null;}
  };
  proto.scrollToX=wx;proto.scrollToY=wy;proto.boundScrolling=wb;proto.startRunning=ws;
  function capture(l){
@@ -20613,12 +20608,12 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
 	cr.plugins_.Button,
-	cr.plugins_.LocalStorage,
 	cr.plugins_.Function,
-	cr.plugins_.Sprite,
-	cr.plugins_.Mouse,
-	cr.plugins_.Text,
+	cr.plugins_.LocalStorage,
 	cr.plugins_.Spritefont2,
+	cr.plugins_.Mouse,
+	cr.plugins_.Sprite,
+	cr.plugins_.Text,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
 	cr.behaviors.scrollto,
