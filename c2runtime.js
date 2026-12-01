@@ -20650,6 +20650,7 @@ cr.getObjectRefTable = function () { return [
 	cr.system_object.prototype.acts.GoToLayout,
 	cr.plugins_.Sprite.prototype.exps.Y,
 	cr.plugins_.AdaptiveDisplay.prototype.cnds.OnChanged,
+	cr.system_object.prototype.cnds.EveryTick,
 	cr.plugins_.Spritefont2.prototype.acts.SetVisible,
 	cr.plugins_.Spritefont2.prototype.acts.SetPos,
 	cr.system_object.prototype.acts.SetLayerVisible,
@@ -20695,7 +20696,6 @@ cr.getObjectRefTable = function () { return [
 	cr.system_object.prototype.exps["int"],
 	cr.plugins_.LocalStorage.prototype.exps.ItemValue,
 	cr.plugins_.LocalStorage.prototype.cnds.OnItemMissing,
-	cr.system_object.prototype.cnds.EveryTick,
 	cr.system_object.prototype.cnds.Else,
 	cr.system_object.prototype.exps.abs
 ];};
