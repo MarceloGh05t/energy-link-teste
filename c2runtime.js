@@ -15220,109 +15220,6 @@ cr.system_object.prototype.loadFromJSON = function (o)
 cr.shaders = {};
 ;
 ;
-cr.plugins_.AdaptiveDisplay=function(runtime){this.runtime=runtime;};
-(function(){
-var p=cr.plugins_.AdaptiveDisplay.prototype;
-p.Type=function(plugin){this.plugin=plugin;this.runtime=plugin.runtime;};
-p.Type.prototype.onCreate=function(){};
-p.Instance=function(type){this.type=type;this.runtime=type.runtime;};
-var ip=p.Instance.prototype;
-ip.onCreate=function(){
- var self=this,r=this.runtime;
- this.status='Initializing';this.portrait=false;this.busy=false;
- this.proto=Object.getPrototypeOf(r);this.native=this.proto['setSize'];this.wrapper=null;this.anchorReady=false;this.centerPatch=null;this.cameraLayout=null;this.lastCenterX=0;this.lastCenterY=0;
- this.baseW=r.original_width;this.baseH=r.original_height;this.baseX=r.parallax_x_origin;this.baseY=r.parallax_y_origin;
- if(typeof this.native!=='function'||r.fullscreen_mode!==4){this.status='Requires Letterbox scale (4)';this.log();return;}
- this.installCenter();
- this.wrapper=function(w,h,force){
-  if(this!==r||self.busy||!(w>0&&h>0)||r.fullscreen_mode!==4)return self.native.apply(this,arguments);
-  if(!self.centerPatch)self.installCenter();
-  var portrait=h>w, a=portrait?2:0;
-  var rw=Math.max(1,Number(self.properties[a])|| (portrait?720:1280));
-  var rh=Math.max(1,Number(self.properties[a+1])|| (portrait?1280:720));
-  var logicalScale=Math.min(w,h)/Math.min(rw,rh);
-  rw=w/logicalScale;rh=h/logicalScale;
-  var changed=r.lastWindowWidth!==w||r.lastWindowHeight!==h||r.original_width!==rw||r.original_height!==rh;
-  if(!changed&&!force)return self.native.call(r,w,h,force);
-  self.busy=true;
-  try{
-   var oldW=r.original_width, oldH=r.original_height;
-   var layout=r.running_layout;
-   var offsetX=0,offsetY=0;
-   if(layout&&self.cameraLayout===layout){
-    offsetX=layout.scrollX-self.lastCenterX;
-    offsetY=layout.scrollY-self.lastCenterY;
-   }
-   self.portrait=portrait;r.original_width=rw;r.original_height=rh;
-   if(!self.anchorReady){
-    r.parallax_x_origin=self.baseX;r.parallax_y_origin=self.baseY;
-    self.anchorReady=true;
-   }
-   var result=self.native.call(r,w,h,true);
-   r.aspect_scale=(r.width/r.height>rw/rh)?r.height/rh:r.width/rw;
-   if(layout){
-    self.applyCenter(layout,rw/2+offsetX,rh/2+offsetY);
-    for(var i=0;i<layout.layers.length;i++)layout.layers[i].updateViewport(null);
-   }
-   self.status='OK '+rw+'x'+rh+' canvas '+r.cssWidth+'x'+r.cssHeight+(layout?' camera '+layout.scrollX+','+layout.scrollY:'');
-   self.log();
-   if(layout)r.trigger(p.cnds.OnChanged,self);
-   return result;
-  }finally{self.busy=false;}
- };
- this.proto['setSize']=this.wrapper;
- this.refresh();
-};
-ip.applyCenter=function(l,x,y){
- var r=this.runtime, old=l.unbounded_scrolling;
- try{
-  l.unbounded_scrolling=true;
-  l.scrollToX(x);l.scrollToY(y);l.boundScrolling();
- }finally{l.unbounded_scrolling=old;}
- this.cameraLayout=l;this.lastCenterX=l.scrollX;this.lastCenterY=l.scrollY;
- r.redraw=true;
-};
-ip.installCenter=function(){
- if(this.centerPatch)return;
- var self=this,r=this.runtime,l=r.running_layout||(r.layouts_by_index&&r.layouts_by_index[0]);
- if(!l)return;
- var proto=Object.getPrototypeOf(l),native=proto.startRunning;
- if(typeof native!=='function')return;
- var wrapper=function(){
-  if(this.runtime!==r||r.fullscreen_mode!==4)return native.apply(this,arguments);
-  self.cameraLayout=null;
-  var result=native.apply(this,arguments);
-  self.applyCenter(this,r.original_width/2,r.original_height/2);
-  for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
-  return result;
- };
- proto.startRunning=wrapper;
- this.centerPatch={proto:proto,native:native,wrapper:wrapper};
-};
-ip.log=function(){if(this.properties[4]===1&&typeof console!=='undefined'&&console.log)console.log('[Adaptive Display] '+this.status);};
-ip.refresh=function(){if(this.wrapper&&!this.busy)this.runtime['setSize'](window.innerWidth,window.innerHeight,true);};
-ip.onDestroy=function(){var c=this.centerPatch;if(c&&c.proto.startRunning===c.wrapper)c.proto.startRunning=c.native;if(this.wrapper&&this.proto['setSize']===this.wrapper){this.proto['setSize']=this.native;var r=this.runtime;r.original_width=this.baseW;r.original_height=this.baseH;r.parallax_x_origin=this.baseX;r.parallax_y_origin=this.baseY;}};
-function Cnds(){} Cnds.prototype.OnChanged=function(){return true;}; Cnds.prototype.IsPortrait=function(){return this.portrait;};p.cnds=new Cnds();
-function Acts(){} Acts.prototype.Refresh=function(){this.refresh();};p.acts=new Acts();
-function Exps(){} Exps.prototype.ReferenceWidth=function(ret){ret.set_int(this.runtime.original_width);};Exps.prototype.ReferenceHeight=function(ret){ret.set_int(this.runtime.original_height);};Exps.prototype.Status=function(ret){ret.set_string(this.status);};
-function origin(inst,axis){
- var r=inst.runtime,l=r.running_layout,layer=l&&l.layers[0];
- if(!layer)return 0;
- var scale=layer.getScale();
- if(!(scale>0))return 0;
- var hw=r.draw_width/scale/2,hh=r.draw_height/scale/2;
- var angle=layer.getAngle(),c=Math.abs(Math.cos(angle)),sn=Math.abs(Math.sin(angle));
- var anchor=axis?r.parallax_y_origin:r.parallax_x_origin;
- var center=(axis?r.original_height:r.original_width)/2;
- var par=axis?layer.parallaxY:layer.parallaxX;
- return anchor+(center-anchor)*par-(axis?hw*sn+hh*c:hw*c+hh*sn);
-}
-Exps.prototype.OriginX=function(ret){ret.set_float(origin(this,0));};
-Exps.prototype.OriginY=function(ret){ret.set_float(origin(this,1));};
-p.exps=new Exps();
-}());
-;
-;
 cr.plugins_.Arr = function(runtime)
 {
 	this.runtime = runtime;
@@ -20574,15 +20471,14 @@ cr.behaviors.scrollto = function(runtime)
 	behaviorProto.acts = new Acts();
 }());
 cr.getObjectRefTable = function () { return [
-	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
 	cr.plugins_.Button,
-	cr.plugins_.LocalStorage,
 	cr.plugins_.Function,
+	cr.plugins_.LocalStorage,
 	cr.plugins_.Spritefont2,
+	cr.plugins_.Text,
 	cr.plugins_.Sprite,
 	cr.plugins_.Mouse,
-	cr.plugins_.Text,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
 	cr.behaviors.scrollto,
@@ -20593,6 +20489,7 @@ cr.getObjectRefTable = function () { return [
 	cr.system_object.prototype.exps.windowheight,
 	cr.plugins_.Function.prototype.acts.CallFunction,
 	cr.plugins_.Function.prototype.cnds.OnFunction,
+	cr.system_object.prototype.acts.SetCanvasSize,
 	cr.system_object.prototype.exps.layoutname,
 	cr.plugins_.Sprite.prototype.acts.SetSize,
 	cr.system_object.prototype.exps.viewportright,
@@ -20602,7 +20499,6 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Sprite.prototype.acts.SetX,
 	cr.plugins_.Sprite.prototype.acts.SetY,
 	cr.system_object.prototype.cnds.OnLayoutStart,
-	cr.plugins_.AdaptiveDisplay.prototype.acts.Refresh,
 	cr.system_object.prototype.exps.scrollx,
 	cr.plugins_.Sprite.prototype.acts.SetPos,
 	cr.system_object.prototype.exps.originalwindowwidth,
@@ -20612,14 +20508,9 @@ cr.getObjectRefTable = function () { return [
 	cr.system_object.prototype.exps.originalwindowheight,
 	cr.system_object.prototype.exps.layerparallaxy,
 	cr.plugins_.Sprite.prototype.exps.Height,
-	cr.plugins_.Text.prototype.acts.SetText,
-	cr.system_object.prototype.exps.newline,
-	cr.plugins_.AdaptiveDisplay.prototype.exps.OriginX,
-	cr.plugins_.AdaptiveDisplay.prototype.exps.OriginY,
 	cr.plugins_.Button.prototype.cnds.OnClicked,
 	cr.system_object.prototype.acts.GoToLayout,
 	cr.plugins_.Sprite.prototype.exps.Y,
-	cr.plugins_.AdaptiveDisplay.prototype.cnds.OnChanged,
 	cr.plugins_.Spritefont2.prototype.acts.SetVisible,
 	cr.plugins_.Spritefont2.prototype.acts.SetPos,
 	cr.system_object.prototype.acts.SetLayerVisible,
