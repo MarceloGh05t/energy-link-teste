@@ -20590,15 +20590,15 @@ cr.behaviors.scrollto = function(runtime)
 	behaviorProto.acts = new Acts();
 }());
 cr.getObjectRefTable = function () { return [
+	cr.plugins_.AdaptiveDisplay,
+	cr.plugins_.Arr,
+	cr.plugins_.Button,
 	cr.plugins_.LocalStorage,
 	cr.plugins_.Function,
 	cr.plugins_.Text,
 	cr.plugins_.Sprite,
 	cr.plugins_.Spritefont2,
 	cr.plugins_.Mouse,
-	cr.plugins_.AdaptiveDisplay,
-	cr.plugins_.Arr,
-	cr.plugins_.Button,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
 	cr.behaviors.scrollto,
