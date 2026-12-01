@@ -15230,13 +15230,13 @@ var ip=p.Instance.prototype;
 ip.onCreate=function(){
  var self=this,r=this.runtime;
  this.status='Initializing';this.portrait=false;this.busy=false;
- this.proto=Object.getPrototypeOf(r);this.native=this.proto['setSize'];this.wrapper=null;this.anchorReady=false;this.centerPatch=null;this.cameraLayout=null;this.lastCenterX=0;this.lastCenterY=0;
+ this.proto=Object.getPrototypeOf(r);this.native=this.proto['setSize'];this.wrapper=null;this.anchorReady=false;this.cameraPatch=null;
  this.baseW=r.original_width;this.baseH=r.original_height;this.baseX=r.parallax_x_origin;this.baseY=r.parallax_y_origin;
  if(typeof this.native!=='function'||r.fullscreen_mode!==4){this.status='Requires Letterbox scale (4)';this.log();return;}
- this.installCenter();
+ this.installCamera();
  this.wrapper=function(w,h,force){
   if(this!==r||self.busy||!(w>0&&h>0)||r.fullscreen_mode!==4)return self.native.apply(this,arguments);
-  if(!self.centerPatch)self.installCenter();
+  if(!self.cameraPatch)self.installCamera();
   var portrait=h>w, a=portrait?2:0;
   var rw=Math.max(1,Number(self.properties[a])|| (portrait?720:1280));
   var rh=Math.max(1,Number(self.properties[a+1])|| (portrait?1280:720));
@@ -15248,11 +15248,7 @@ ip.onCreate=function(){
   try{
    var oldW=r.original_width, oldH=r.original_height;
    var layout=r.running_layout;
-   var offsetX=0,offsetY=0;
-   if(layout&&self.cameraLayout===layout){
-    offsetX=layout.scrollX-self.lastCenterX;
-    offsetY=layout.scrollY-self.lastCenterY;
-   }
+   var cameraBefore=layout?{x:layout.scrollX,y:layout.scrollY}:null;
    self.portrait=portrait;r.original_width=rw;r.original_height=rh;
    if(!self.anchorReady){
     r.parallax_x_origin=self.baseX;r.parallax_y_origin=self.baseY;
@@ -15261,7 +15257,9 @@ ip.onCreate=function(){
    var result=self.native.call(r,w,h,true);
    r.aspect_scale=(r.width/r.height>rw/rh)?r.height/rh:r.width/rw;
    if(layout){
-    self.applyCenter(layout,rw/2+offsetX,rh/2+offsetY);
+    if(self.cameraPatch && (oldW!==rw||oldH!==rh))
+     self.cameraPatch.rebase(layout,(rw-oldW)/2,(rh-oldH)/2,cameraBefore);
+    else {layout.scrollToX(layout.scrollX);layout.scrollToY(layout.scrollY);}
     for(var i=0;i<layout.layers.length;i++)layout.layers[i].updateViewport(null);
    }
    self.status='OK '+rw+'x'+rh+' canvas '+r.cssWidth+'x'+r.cssHeight+(layout?' camera '+layout.scrollX+','+layout.scrollY:'');
@@ -15273,35 +15271,20 @@ ip.onCreate=function(){
  this.proto['setSize']=this.wrapper;
  this.refresh();
 };
-ip.applyCenter=function(l,x,y){
- var r=this.runtime, old=l.unbounded_scrolling;
- try{
-  l.unbounded_scrolling=true;
-  l.scrollToX(x);l.scrollToY(y);l.boundScrolling();
- }finally{l.unbounded_scrolling=old;}
- this.cameraLayout=l;this.lastCenterX=l.scrollX;this.lastCenterY=l.scrollY;
- r.redraw=true;
+ip.installCamera=function(){
+ if(this.cameraPatch)return;
+ var r=this.runtime, sample=r.running_layout||(r.layouts_by_index&&r.layouts_by_index[0]);
+ if(!sample)return;
+ this.cameraPatch={rebase:function(l,dx,dy,before){
+  if(!before)return;
+  l.scrollToX(before.x+dx);l.scrollToY(before.y+dy);
+  r.redraw=true;
+ }};
 };
-ip.installCenter=function(){
- if(this.centerPatch)return;
- var self=this,r=this.runtime,l=r.running_layout||(r.layouts_by_index&&r.layouts_by_index[0]);
- if(!l)return;
- var proto=Object.getPrototypeOf(l),native=proto.startRunning;
- if(typeof native!=='function')return;
- var wrapper=function(){
-  if(this.runtime!==r||r.fullscreen_mode!==4)return native.apply(this,arguments);
-  self.cameraLayout=null;
-  var result=native.apply(this,arguments);
-  self.applyCenter(this,r.original_width/2,r.original_height/2);
-  for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
-  return result;
- };
- proto.startRunning=wrapper;
- this.centerPatch={proto:proto,native:native,wrapper:wrapper};
-};
+ip.removeCamera=function(){this.cameraPatch=null;};
 ip.log=function(){if(this.properties[4]===1&&typeof console!=='undefined'&&console.log)console.log('[Adaptive Display] '+this.status);};
 ip.refresh=function(){if(this.wrapper&&!this.busy)this.runtime['setSize'](window.innerWidth,window.innerHeight,true);};
-ip.onDestroy=function(){var c=this.centerPatch;if(c&&c.proto.startRunning===c.wrapper)c.proto.startRunning=c.native;if(this.wrapper&&this.proto['setSize']===this.wrapper){this.proto['setSize']=this.native;var r=this.runtime;r.original_width=this.baseW;r.original_height=this.baseH;r.parallax_x_origin=this.baseX;r.parallax_y_origin=this.baseY;}};
+ip.onDestroy=function(){this.removeCamera();if(this.wrapper&&this.proto['setSize']===this.wrapper){this.proto['setSize']=this.native;var r=this.runtime;r.original_width=this.baseW;r.original_height=this.baseH;r.parallax_x_origin=this.baseX;r.parallax_y_origin=this.baseY;}};
 function Cnds(){} Cnds.prototype.OnChanged=function(){return true;}; Cnds.prototype.IsPortrait=function(){return this.portrait;};p.cnds=new Cnds();
 function Acts(){} Acts.prototype.Refresh=function(){this.refresh();};p.acts=new Acts();
 function Exps(){} Exps.prototype.ReferenceWidth=function(ret){ret.set_int(this.runtime.original_width);};Exps.prototype.ReferenceHeight=function(ret){ret.set_int(this.runtime.original_height);};Exps.prototype.Status=function(ret){ret.set_string(this.status);};
@@ -20574,15 +20557,15 @@ cr.behaviors.scrollto = function(runtime)
 	behaviorProto.acts = new Acts();
 }());
 cr.getObjectRefTable = function () { return [
-	cr.plugins_.LocalStorage,
-	cr.plugins_.Function,
-	cr.plugins_.Mouse,
-	cr.plugins_.Text,
-	cr.plugins_.Sprite,
-	cr.plugins_.Spritefont2,
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
 	cr.plugins_.Button,
+	cr.plugins_.Function,
+	cr.plugins_.LocalStorage,
+	cr.plugins_.Mouse,
+	cr.plugins_.Sprite,
+	cr.plugins_.Spritefont2,
+	cr.plugins_.Text,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
 	cr.behaviors.scrollto,
