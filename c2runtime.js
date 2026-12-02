@@ -15288,7 +15288,7 @@ ip.installCamera=function(){
    var scale=l.getMinLayerScale(), size=axis?l.height:l.width, draw=axis?r.draw_height:r.draw_width;
    if(!(scale>0&&draw>0&&size>=0))return native.call(l,v);
    var half=draw/scale/2;
-   target=half*2>=size?size/2:Math.max(half,Math.min(size-half,target));
+   target=half*2>=size?half:Math.max(half,Math.min(size-half,target));
   }
   if(l[pos]!==target){l[pos]=target;r.redraw=true;}
   st[last]=target;
@@ -15304,7 +15304,14 @@ ip.installCamera=function(){
  var ws=function(){
   if(this.runtime!==r)return ns.apply(this,arguments);
   starting=this;active=null;
-  try{return ns.apply(this,arguments);}finally{starting=null;}
+  try{
+   var result=ns.apply(this,arguments);
+   if(r.running_layout===this&&r.fullscreen_mode===4){
+    for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
+    r.redraw=true;
+   }
+   return result;
+  }finally{starting=null;}
  };
  proto.scrollToX=wx;proto.scrollToY=wy;proto.boundScrolling=wb;proto.startRunning=ws;
  function capture(l){
@@ -20600,8 +20607,8 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
 	cr.plugins_.Button,
-	cr.plugins_.LocalStorage,
 	cr.plugins_.Function,
+	cr.plugins_.LocalStorage,
 	cr.plugins_.Spritefont2,
 	cr.plugins_.Mouse,
 	cr.plugins_.Sprite,
@@ -20626,24 +20633,25 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Sprite.prototype.acts.SetY,
 	cr.system_object.prototype.cnds.OnLayoutStart,
 	cr.plugins_.AdaptiveDisplay.prototype.acts.Refresh,
-	cr.plugins_.AdaptiveDisplay.prototype.exps.OriginX,
-	cr.plugins_.Sprite.prototype.exps.Width,
 	cr.system_object.prototype.exps.scrollx,
-	cr.plugins_.Sprite.prototype.acts.SetPos,
 	cr.system_object.prototype.exps.originalwindowwidth,
 	cr.system_object.prototype.exps.layerparallaxx,
-	cr.system_object.prototype.exps.scrolly,
-	cr.system_object.prototype.exps.originalwindowheight,
-	cr.system_object.prototype.exps.layerparallaxy,
-	cr.plugins_.Sprite.prototype.exps.Height,
+	cr.plugins_.AdaptiveDisplay.prototype.exps.OriginX,
 	cr.plugins_.Text.prototype.acts.SetText,
 	cr.system_object.prototype.exps.newline,
+	cr.system_object.prototype.exps.scrolly,
 	cr.plugins_.AdaptiveDisplay.prototype.exps.OriginY,
+	cr.system_object.prototype.exps.originalwindowheight,
 	cr.plugins_.Text.prototype.acts.SetPos,
+	cr.plugins_.Sprite.prototype.acts.SetPos,
+	cr.plugins_.Sprite.prototype.exps.Width,
+	cr.system_object.prototype.exps.layerparallaxy,
+	cr.plugins_.Sprite.prototype.exps.Height,
 	cr.plugins_.Button.prototype.cnds.OnClicked,
 	cr.system_object.prototype.acts.GoToLayout,
 	cr.plugins_.Sprite.prototype.exps.Y,
 	cr.plugins_.AdaptiveDisplay.prototype.cnds.OnChanged,
+	cr.system_object.prototype.acts.Scroll,
 	cr.plugins_.Spritefont2.prototype.acts.SetVisible,
 	cr.plugins_.Spritefont2.prototype.acts.SetPos,
 	cr.system_object.prototype.acts.SetLayerVisible,
