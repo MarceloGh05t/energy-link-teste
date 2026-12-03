@@ -15326,33 +15326,14 @@ ip.installCamera=function(){
   move(l,st.x,0,nx);move(l,st.y,1,ny);
   r.redraw=true;
  }
- function setCamera(l,x,y){
-  var st=getState(l);
-  st.x=x;st.y=y;st.lastX=l.scrollX;st.lastY=l.scrollY;
-  move(l,x,0,nx);move(l,y,1,ny);
- }
- this.cameraPatch={setCamera:setCamera,capture:capture,rebase:rebase,proto:proto,nx:nx,ny:ny,nb:nb,ns:ns,wx:wx,wy:wy,wb:wb,ws:ws};
+ this.cameraPatch={capture:capture,rebase:rebase,proto:proto,nx:nx,ny:ny,nb:nb,ns:ns,wx:wx,wy:wy,wb:wb,ws:ws};
 };
 ip.removeCamera=function(){var c=this.cameraPatch;if(!c)return;var p=c.proto;if(p.scrollToX===c.wx)p.scrollToX=c.nx;if(p.scrollToY===c.wy)p.scrollToY=c.ny;if(p.boundScrolling===c.wb)p.boundScrolling=c.nb;if(p.startRunning===c.ws)p.startRunning=c.ns;this.cameraPatch=null;};
 ip.log=function(){if(this.properties[4]===1&&typeof console!=='undefined'&&console.log)console.log('[Adaptive Display] '+this.status);};
 ip.refresh=function(){if(this.wrapper&&!this.busy)this.runtime['setSize'](window.innerWidth,window.innerHeight,true);};
 ip.onDestroy=function(){this.removeCamera();if(this.wrapper&&this.proto['setSize']===this.wrapper){this.proto['setSize']=this.native;var r=this.runtime;r.original_width=this.baseW;r.original_height=this.baseH;r.parallax_x_origin=this.baseX;r.parallax_y_origin=this.baseY;}};
 function Cnds(){} Cnds.prototype.OnChanged=function(){return true;}; Cnds.prototype.IsPortrait=function(){return this.portrait;};p.cnds=new Cnds();
-ip.adjustCameraOrigin=function(){
- var r=this.runtime,l=r.running_layout,layer=l&&l.layers[0];
- if(!this.wrapper||!layer||r.fullscreen_mode!==4)return;
- layer.updateViewport(null);
- var x=l.scrollX,y=l.scrollY;
- if(Math.abs(layer.parallaxX)>1e-8)x-=layer.viewLeft/layer.parallaxX;
- if(Math.abs(layer.parallaxY)>1e-8)y-=layer.viewTop/layer.parallaxY;
- if(!isFinite(x)||!isFinite(y))return;
- if(this.cameraPatch)this.cameraPatch.setCamera(l,x,y);
- else{l.scrollToX(x);l.scrollToY(y);}
- for(var i=0;i<l.layers.length;i++)l.layers[i].updateViewport(null);
- r.redraw=true;
-};
-function Acts(){} Acts.prototype.Refresh=function(){this.refresh();};
-Acts.prototype.AdjustCameraOrigin=function(){this.adjustCameraOrigin();};p.acts=new Acts();
+function Acts(){} Acts.prototype.Refresh=function(){this.refresh();};p.acts=new Acts();
 function Exps(){} Exps.prototype.ReferenceWidth=function(ret){ret.set_int(this.runtime.original_width);};Exps.prototype.ReferenceHeight=function(ret){ret.set_int(this.runtime.original_height);};Exps.prototype.Status=function(ret){ret.set_string(this.status);};
 function origin(inst,axis){
  var r=inst.runtime,l=r.running_layout,layer=l&&l.layers[0];
@@ -15368,6 +15349,16 @@ function origin(inst,axis){
 }
 Exps.prototype.OriginX=function(ret){ret.set_float(origin(this,0));};
 Exps.prototype.OriginY=function(ret){ret.set_float(origin(this,1));};
+function relativeZero(inst,axis){
+ var r=inst.runtime,l=r.running_layout,layer=l&&l.layers[0];
+ if(!layer)return 0;
+ var scroll=axis?l.scrollY:l.scrollX;
+ var size=Math.floor(axis?r.original_height:r.original_width);
+ var par=((axis?layer.parallaxY:layer.parallaxX)*100)/100;
+ return origin(inst,axis)+(scroll-size/2)*par;
+}
+Exps.prototype.RelativeZeroX=function(ret){ret.set_float(relativeZero(this,0));};
+Exps.prototype.RelativeZeroY=function(ret){ret.set_float(relativeZero(this,1));};
 p.exps=new Exps();
 }());
 ;
@@ -20628,10 +20619,10 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Button,
 	cr.plugins_.LocalStorage,
 	cr.plugins_.Function,
-	cr.plugins_.Mouse,
-	cr.plugins_.Spritefont2,
-	cr.plugins_.Sprite,
 	cr.plugins_.Text,
+	cr.plugins_.Mouse,
+	cr.plugins_.Sprite,
+	cr.plugins_.Spritefont2,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
 	cr.behaviors.scrollto,
@@ -20652,22 +20643,26 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Sprite.prototype.acts.SetY,
 	cr.system_object.prototype.cnds.OnLayoutStart,
 	cr.plugins_.AdaptiveDisplay.prototype.acts.Refresh,
-	cr.system_object.prototype.exps.scrollx,
-	cr.system_object.prototype.exps.originalwindowwidth,
-	cr.system_object.prototype.exps.layerparallaxx,
-	cr.plugins_.AdaptiveDisplay.prototype.exps.OriginX,
 	cr.plugins_.Text.prototype.acts.SetText,
+	cr.system_object.prototype.exps.scrollx,
 	cr.system_object.prototype.exps.newline,
 	cr.system_object.prototype.exps.scrolly,
+	cr.plugins_.AdaptiveDisplay.prototype.exps.OriginX,
 	cr.plugins_.AdaptiveDisplay.prototype.exps.OriginY,
+	cr.system_object.prototype.exps.originalwindowwidth,
 	cr.system_object.prototype.exps.originalwindowheight,
+	cr.plugins_.Text.prototype.acts.SetPos,
+	cr.plugins_.Sprite.prototype.acts.SetPos,
+	cr.system_object.prototype.exps.layerparallaxx,
+	cr.plugins_.Sprite.prototype.exps.Width,
+	cr.system_object.prototype.exps.layerparallaxy,
+	cr.plugins_.Sprite.prototype.exps.Height,
 	cr.plugins_.Button.prototype.cnds.OnClicked,
 	cr.system_object.prototype.acts.GoToLayout,
 	cr.plugins_.Sprite.prototype.exps.Y,
-	cr.plugins_.Sprite.prototype.exps.Height,
 	cr.plugins_.AdaptiveDisplay.prototype.cnds.OnChanged,
-	cr.plugins_.AdaptiveDisplay.prototype.acts.AdjustCameraOrigin,
-	cr.system_object.prototype.exps.layerparallaxy,
+	cr.plugins_.AdaptiveDisplay.prototype.exps.RelativeZeroX,
+	cr.plugins_.AdaptiveDisplay.prototype.exps.RelativeZeroY,
 	cr.plugins_.Spritefont2.prototype.acts.SetVisible,
 	cr.plugins_.Spritefont2.prototype.acts.SetPos,
 	cr.system_object.prototype.acts.SetLayerVisible,
@@ -20714,7 +20709,6 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.LocalStorage.prototype.exps.ItemValue,
 	cr.plugins_.LocalStorage.prototype.cnds.OnItemMissing,
 	cr.system_object.prototype.cnds.EveryTick,
-	cr.plugins_.Sprite.prototype.acts.SetPos,
 	cr.system_object.prototype.cnds.Else,
 	cr.system_object.prototype.exps.abs
 ];};
