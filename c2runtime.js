@@ -21947,7 +21947,7 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Button.prototype.cnds.OnClicked,
 	cr.plugins_.Sprite.prototype.exps.Y,
 	cr.plugins_.AdaptiveDisplay.prototype.cnds.OnChanged,
-	cr.plugins_.Touch.prototype.cnds.OnTapGestureObject,
+	cr.plugins_.Touch.prototype.cnds.OnTouchObject,
 	cr.system_object.prototype.acts.AddVar,
 	cr.plugins_.Function.prototype.acts.CallFunction,
 	cr.plugins_.Spritefont2.prototype.acts.SetVisible,
