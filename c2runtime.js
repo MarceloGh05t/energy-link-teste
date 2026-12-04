@@ -15230,6 +15230,7 @@ var ip=p.Instance.prototype;
 ip.onCreate=function(){
  var self=this,r=this.runtime;
  this.status='Initializing';this.portrait=false;this.busy=false;
+ this.relativeAnchor=null;
  this.proto=Object.getPrototypeOf(r);this.native=this.proto['setSize'];this.wrapper=null;this.anchorReady=false;this.cameraPatch=null;
  this.baseW=r.original_width;this.baseH=r.original_height;this.baseX=r.parallax_x_origin;this.baseY=r.parallax_y_origin;
  if(typeof this.native!=='function'||r.fullscreen_mode!==4){this.status='Requires Letterbox scale (4)';this.log();return;}
@@ -15261,6 +15262,7 @@ ip.onCreate=function(){
      self.cameraPatch.rebase(layout,(rw-oldW)/2,(rh-oldH)/2,cameraBefore);
     else {layout.scrollToX(layout.scrollX);layout.scrollToY(layout.scrollY);}
     for(var i=0;i<layout.layers.length;i++)layout.layers[i].updateViewport(null);
+    ensureRelativeAnchor(self,layout);
    }
    self.status='OK '+rw+'x'+rh+' canvas '+r.cssWidth+'x'+r.cssHeight+(layout?' camera '+layout.scrollX+','+layout.scrollY:'');
    self.log();
@@ -15304,10 +15306,12 @@ ip.installCamera=function(){
  var ws=function(){
   if(this.runtime!==r)return ns.apply(this,arguments);
   starting=this;active=null;
+  self.relativeAnchor=null;
   try{
    var result=ns.apply(this,arguments);
    if(r.running_layout===this&&r.fullscreen_mode===4){
     for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
+    ensureRelativeAnchor(self,this);
     r.redraw=true;
    }
    return result;
@@ -15349,13 +15353,25 @@ function origin(inst,axis){
 }
 Exps.prototype.OriginX=function(ret){ret.set_float(origin(this,0));};
 Exps.prototype.OriginY=function(ret){ret.set_float(origin(this,1));};
+function ensureRelativeAnchor(inst,l){
+ var r=inst.runtime,a=inst.relativeAnchor;
+ if(a&&a.layout===l)return a;
+ if(!l||!l.layers[0]||!(r.original_width>0&&r.original_height>0)||
+    !isFinite(l.scrollX)||!isFinite(l.scrollY))return null;
+ a={layout:l,x:l.scrollX-r.original_width/2,y:l.scrollY-r.original_height/2};
+ inst.relativeAnchor=a;
+ return a;
+}
 function relativeZero(inst,axis){
  var r=inst.runtime,l=r.running_layout,layer=l&&l.layers[0];
  if(!layer)return 0;
- var scroll=axis?l.scrollY:l.scrollX;
- var size=Math.floor(axis?r.original_height:r.original_width);
+ var a=ensureRelativeAnchor(inst,l);
+ if(!a)return origin(inst,axis);
+ var logicalSize=axis?r.original_height:r.original_width;
+ var virtualScroll=logicalSize/2+(axis?a.y:a.x);
+ var size=Math.floor(logicalSize);
  var par=((axis?layer.parallaxY:layer.parallaxX)*100)/100;
- return origin(inst,axis)+(scroll-size/2)*par;
+ return origin(inst,axis)+(virtualScroll-size/2)*par;
 }
 Exps.prototype.RelativeZeroX=function(ret){ret.set_float(relativeZero(this,0));};
 Exps.prototype.RelativeZeroY=function(ret){ret.set_float(relativeZero(this,1));};
@@ -21842,13 +21858,13 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
 	cr.plugins_.Button,
-	cr.plugins_.LocalStorage,
 	cr.plugins_.Function,
+	cr.plugins_.LocalStorage,
+	cr.plugins_.Spritefont2,
+	cr.plugins_.Text,
+	cr.plugins_.Touch,
 	cr.plugins_.Sprite,
 	cr.plugins_.Mouse,
-	cr.plugins_.Text,
-	cr.plugins_.Spritefont2,
-	cr.plugins_.Touch,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
 	cr.behaviors.scrollto,
@@ -21889,8 +21905,6 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Sprite.prototype.exps.Y,
 	cr.plugins_.AdaptiveDisplay.prototype.cnds.OnChanged,
 	cr.plugins_.Touch.prototype.cnds.OnTapGestureObject,
-	cr.plugins_.Sprite.prototype.exps.X,
-	cr.system_object.prototype.acts.ScrollToObject,
 	cr.plugins_.Spritefont2.prototype.acts.SetVisible,
 	cr.plugins_.Spritefont2.prototype.acts.SetPos,
 	cr.system_object.prototype.acts.SetLayerVisible,
@@ -21913,6 +21927,7 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Sprite.prototype.acts.SetAngle,
 	cr.plugins_.Sprite.prototype.cnds.PickByUID,
 	cr.plugins_.Sprite.prototype.exps.Angle,
+	cr.plugins_.Sprite.prototype.exps.X,
 	cr.plugins_.Mouse.prototype.cnds.OnObjectClicked,
 	cr.plugins_.Sprite.prototype.acts.RotateClockwise,
 	cr.system_object.prototype.acts.Wait,
