@@ -15259,7 +15259,7 @@ ip.onCreate=function(){
    r.aspect_scale=(r.width/r.height>rw/rh)?r.height/rh:r.width/rw;
    if(layout){
     if(self.cameraPatch && (oldW!==rw||oldH!==rh))
-     self.cameraPatch.rebase(layout,(rw-oldW)/2,(rh-oldH)/2,cameraBefore);
+     self.cameraPatch.rebase(layout,cameraBefore);
     else {layout.scrollToX(layout.scrollX);layout.scrollToY(layout.scrollY);}
     for(var i=0;i<layout.layers.length;i++)layout.layers[i].updateViewport(null);
     ensureRelativeAnchor(self,layout);
@@ -15280,20 +15280,59 @@ ip.installCamera=function(){
  var proto=Object.getPrototypeOf(sample), nx=proto.scrollToX, ny=proto.scrollToY, nb=proto.boundScrolling, ns=proto.startRunning;
  if(typeof nx!=='function'||typeof ny!=='function'||typeof nb!=='function'||typeof ns!=='function')return;
  var active=null, state=null, starting=null;
- function getState(l){if(active!==l){active=l;state={x:l.scrollX,y:l.scrollY,lastX:l.scrollX,lastY:l.scrollY};}return state;}
- function move(l,v,axis,native){
-  if(l.runtime!==r||r.fullscreen_mode!==4||!isFinite(v))return native.call(l,v);
-  var st=getState(l), key=axis?'y':'x', last=axis?'lastY':'lastX', pos=axis?'scrollY':'scrollX';
-  if(v!==st[last]||l[pos]!==st[last])st[key]=v;
-  var target=st[key];
+ function getState(l){
+  if(active!==l){
+   active=l;
+   state={x:l.scrollX,y:l.scrollY,lastX:l.scrollX,lastY:l.scrollY,
+          refW:r.original_width,refH:r.original_height};
+  }
+  return state;
+ }
+ function offset(st,axis){
+  return axis?(r.original_height-st.refH)/2:(r.original_width-st.refW)/2;
+ }
+ function apply(l,st,axis,target,native){
+  var last=axis?'lastY':'lastX', pos=axis?'scrollY':'scrollX';
   if(!l.unbounded_scrolling){
    var scale=l.getMinLayerScale(), size=axis?l.height:l.width, draw=axis?r.draw_height:r.draw_width;
-   if(!(scale>0&&draw>0&&size>=0))return native.call(l,v);
+   if(!(scale>0&&draw>0&&size>=0)){
+    native.call(l,target);st[last]=l[pos];return;
+   }
    var half=draw/scale/2;
    target=half*2>=size?half:Math.max(half,Math.min(size-half,target));
   }
   if(l[pos]!==target){l[pos]=target;r.redraw=true;}
   st[last]=target;
+ }
+ function move(l,v,axis,native){
+  if(l.runtime!==r||r.fullscreen_mode!==4||!isFinite(v))return native.call(l,v);
+  var st=getState(l), key=axis?'y':'x', last=axis?'lastY':'lastX', pos=axis?'scrollY':'scrollX';
+  var d=offset(st,axis);
+  if(v!==st[last]||l[pos]!==st[last])st[key]=v-d;
+  apply(l,st,axis,st[key]+d,native);
+ }
+ function followCenter(l){
+  var ctor=cr.behaviors&&cr.behaviors.scrollto;
+  if(typeof ctor!=='function'||!r.behaviors)return null;
+  var x=0,y=0,count=0;
+  for(var i=0;i<r.behaviors.length;i++){
+   var beh=r.behaviors[i];
+   if(!(beh instanceof ctor)||!beh.my_instances)continue;
+   var all=beh.my_instances.valuesRef();
+   for(var j=0;j<all.length;j++){
+    var obj=all[j];
+    if(!obj.layer||obj.layer.layout!==l||!isFinite(obj.x)||!isFinite(obj.y))continue;
+    var bins=obj.behavior_insts||[];
+    for(var k=0;k<bins.length;k++){
+     var bin=bins[k];
+     if(bin.behavior instanceof ctor){
+      if(bin.enabled){x+=obj.x;y+=obj.y;count++;}
+      break;
+     }
+    }
+   }
+  }
+  return count?{x:x/count,y:y/count}:null;
  }
  var wx=function(v){return move(this,v,0,nx);}, wy=function(v){return move(this,v,1,ny);};
  var wb=function(){
@@ -15320,14 +15359,19 @@ ip.installCamera=function(){
  proto.scrollToX=wx;proto.scrollToY=wy;proto.boundScrolling=wb;proto.startRunning=ws;
  function capture(l){
   var st=getState(l);
-  return {x:l.scrollX!==st.lastX?l.scrollX:st.x,y:l.scrollY!==st.lastY?l.scrollY:st.y};
+  if(l.scrollX!==st.lastX){st.x=l.scrollX-offset(st,0);st.lastX=l.scrollX;}
+  if(l.scrollY!==st.lastY){st.y=l.scrollY-offset(st,1);st.lastY=l.scrollY;}
+  return {x:st.x,y:st.y};
  }
- function rebase(l,dx,dy,before){
-  var st=getState(l), requested=before||capture(l);
-  st.x=requested.x+dx;st.y=requested.y+dy;
-  l.scrollX=st.x;l.scrollY=st.y;
-  st.lastX=st.x;st.lastY=st.y;
-  move(l,st.x,0,nx);move(l,st.y,1,ny);
+ function rebase(l,before){
+  var st=getState(l), requested=before||{x:st.x,y:st.y};
+  var dx=offset(st,0),dy=offset(st,1);
+  st.x=requested.x;st.y=requested.y;
+  var follow=followCenter(l);
+  if(follow){
+   st.x=follow.x-dx;st.y=follow.y-dy;
+  }
+  apply(l,st,0,st.x+dx,nx);apply(l,st,1,st.y+dy,ny);
   r.redraw=true;
  }
  this.cameraPatch={capture:capture,rebase:rebase,proto:proto,nx:nx,ny:ny,nb:nb,ns:ns,wx:wx,wy:wy,wb:wb,ws:ws};
@@ -21858,13 +21902,13 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
 	cr.plugins_.Button,
-	cr.plugins_.Function,
 	cr.plugins_.LocalStorage,
-	cr.plugins_.Spritefont2,
-	cr.plugins_.Text,
-	cr.plugins_.Touch,
+	cr.plugins_.Function,
 	cr.plugins_.Sprite,
 	cr.plugins_.Mouse,
+	cr.plugins_.Spritefont2,
+	cr.plugins_.Touch,
+	cr.plugins_.Text,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
 	cr.behaviors.scrollto,
