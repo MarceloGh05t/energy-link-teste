@@ -15230,11 +15230,12 @@ var ip=p.Instance.prototype;
 ip.onCreate=function(){
  var self=this,r=this.runtime;
  this.status='Initializing';this.portrait=false;this.busy=false;
+ this.lastNotifiedDisplay=null;this.explicitRefresh=false;
  this.proto=Object.getPrototypeOf(r);this.native=this.proto['setSize'];this.wrapper=null;this.anchorReady=false;this.cameraPatch=null;
  this.baseW=r.original_width;this.baseH=r.original_height;this.baseX=r.parallax_x_origin;this.baseY=r.parallax_y_origin;
  if(typeof this.native!=='function'||r.fullscreen_mode!==4){this.status='Requires Letterbox scale (4)';this.log();return;}
  this.installCamera();
- this.wrapper=function(w,h,force,explicitRefresh){
+ this.wrapper=function(w,h,force){
   if(this!==r||self.busy||!(w>0&&h>0)||r.fullscreen_mode!==4)return self.native.apply(this,arguments);
   if(!self.cameraPatch)self.installCamera();
   var portrait=h>w, a=portrait?2:0;
@@ -15264,7 +15265,7 @@ ip.onCreate=function(){
    }
    self.status='OK '+rw+'x'+rh+' canvas '+r.cssWidth+'x'+r.cssHeight+(layout?' camera '+layout.scrollX+','+layout.scrollY:'');
    self.log();
-   if(layout&&(changed||explicitRefresh===self))r.trigger(p.cnds.OnChanged,self);
+   if(layout)self.notifyDisplay(layout);
    return result;
   }finally{self.busy=false;}
  };
@@ -15329,8 +15330,36 @@ ip.installCamera=function(){
  this.cameraPatch={capture:capture,rebase:rebase,proto:proto,nx:nx,ny:ny,nb:nb,ns:ns,wx:wx,wy:wy,wb:wb,ws:ws};
 };
 ip.removeCamera=function(){var c=this.cameraPatch;if(!c)return;var p=c.proto;if(p.scrollToX===c.wx)p.scrollToX=c.nx;if(p.scrollToY===c.wy)p.scrollToY=c.ny;if(p.boundScrolling===c.wb)p.boundScrolling=c.nb;if(p.startRunning===c.ws)p.startRunning=c.ns;this.cameraPatch=null;};
+ip.notifyDisplay=function(layout){
+ var r=this.runtime;
+ var current={layout:layout,portrait:this.portrait,values:[r.original_width,r.original_height,r.cssWidth,r.cssHeight,r.width,r.height,r.draw_width,r.draw_height,r.aspect_scale,r.devicePixelRatio]};
+ var previous=this.lastNotifiedDisplay;
+ var changed=!previous||previous.layout!==layout||previous.portrait!==current.portrait;
+ if(!changed){
+  for(var i=0;i<current.values.length;i++){
+   var a=previous.values[i],b=current.values[i];
+   if(a!==b&&!(typeof a==='number'&&typeof b==='number'&&Math.abs(a-b)<=0.000001)){
+    changed=true;break;
+   }
+  }
+ }
+ if(!changed&&!this.explicitRefresh){
+  if(this.properties[4]===1&&typeof console!=='undefined'&&console.log)
+   console.log('[Adaptive Display] On display changed suppressed: effective display unchanged');
+  return;
+ }
+ this.lastNotifiedDisplay=current;
+ if(this.properties[4]===1&&typeof console!=='undefined'&&console.log)
+  console.log('[Adaptive Display] On display changed: '+(this.explicitRefresh?'Refresh display':'effective display/layout changed')+'; window '+r.lastWindowWidth+'x'+r.lastWindowHeight+'; logical '+r.original_width+'x'+r.original_height+'; draw '+r.draw_width+'x'+r.draw_height);
+ r.trigger(p.cnds.OnChanged,this);
+};
 ip.log=function(){if(this.properties[4]===1&&typeof console!=='undefined'&&console.log)console.log('[Adaptive Display] '+this.status);};
-ip.refresh=function(){if(this.wrapper&&!this.busy)this.runtime['setSize'](window.innerWidth,window.innerHeight,true,this);};
+ip.refresh=function(){
+ if(!this.wrapper||this.busy)return;
+ this.explicitRefresh=true;
+ try{this.runtime['setSize'](window.innerWidth,window.innerHeight,true);}
+ finally{this.explicitRefresh=false;}
+};
 ip.onDestroy=function(){this.removeCamera();if(this.wrapper&&this.proto['setSize']===this.wrapper){this.proto['setSize']=this.native;var r=this.runtime;r.original_width=this.baseW;r.original_height=this.baseH;r.parallax_x_origin=this.baseX;r.parallax_y_origin=this.baseY;}};
 function Cnds(){} Cnds.prototype.OnChanged=function(){return true;}; Cnds.prototype.IsPortrait=function(){return this.portrait;};p.cnds=new Cnds();
 function Acts(){} Acts.prototype.Refresh=function(){this.refresh();};p.acts=new Acts();
@@ -21842,11 +21871,11 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
 	cr.plugins_.Button,
-	cr.plugins_.Function,
 	cr.plugins_.LocalStorage,
-	cr.plugins_.Spritefont2,
-	cr.plugins_.Mouse,
+	cr.plugins_.Function,
 	cr.plugins_.Sprite,
+	cr.plugins_.Mouse,
+	cr.plugins_.Spritefont2,
 	cr.plugins_.Text,
 	cr.plugins_.Touch,
 	cr.behaviors.Fade,
