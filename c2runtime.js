@@ -15231,25 +15231,24 @@ ip.onCreate=function(){
  var self=this,r=this.runtime;
  this.status='Initializing';this.portrait=false;this.busy=false;
  this.relativeAnchor=null;
- this.proto=Object.getPrototypeOf(r);this.native=this.proto['setSize'];this.wrapper=null;this.anchorReady=false;this.cameraPatch=null;
+ this.proto=Object.getPrototypeOf(r);this.native=this.proto['setSize'];this.wrapper=null;this.anchorReady=false;this.cameraPatch=null;this.customCameraLayout=null;
  this.baseW=r.original_width;this.baseH=r.original_height;this.baseX=r.parallax_x_origin;this.baseY=r.parallax_y_origin;
  if(typeof this.native!=='function'||r.fullscreen_mode!==4){this.status='Requires Letterbox scale (4)';this.log();return;}
  this.installCamera();
  this.wrapper=function(w,h,force){
   if(this!==r||self.busy||!(w>0&&h>0)||r.fullscreen_mode!==4)return self.native.apply(this,arguments);
   if(!self.cameraPatch)self.installCamera();
-  var changed=r.lastWindowWidth!==w||r.lastWindowHeight!==h;
-  if(!changed&&!force)return;
   var portrait=h>w, a=portrait?2:0;
   var rw=Math.max(1,Number(self.properties[a])|| (portrait?720:1280));
   var rh=Math.max(1,Number(self.properties[a+1])|| (portrait?1280:720));
   var logicalScale=Math.min(w,h)/Math.min(rw,rh);
   rw=w/logicalScale;rh=h/logicalScale;
+  var changed=r.lastWindowWidth!==w||r.lastWindowHeight!==h||r.original_width!==rw||r.original_height!==rh;
+  if(!changed&&!force)return self.native.call(r,w,h,force);
   self.busy=true;
   try{
    var oldW=r.original_width, oldH=r.original_height;
    var layout=r.running_layout;
-   var cameraBefore=layout&&self.cameraPatch?self.cameraPatch.capture(layout):null;
    self.portrait=portrait;r.original_width=rw;r.original_height=rh;
    if(!self.anchorReady){
     r.parallax_x_origin=self.baseX;r.parallax_y_origin=self.baseY;
@@ -15258,9 +15257,9 @@ ip.onCreate=function(){
    var result=self.native.call(r,w,h,true);
    r.aspect_scale=(r.width/r.height>rw/rh)?r.height/rh:r.width/rw;
    if(layout){
-    if(self.cameraPatch && (oldW!==rw||oldH!==rh))
-     self.cameraPatch.rebase(layout,cameraBefore);
-    else {layout.scrollToX(layout.scrollX);layout.scrollToY(layout.scrollY);}
+    if(self.customCameraLayout!==layout && (oldW!==rw||oldH!==rh)){
+     layout.scrollToX(rw/2);layout.scrollToY(rh/2);
+    }
     for(var i=0;i<layout.layers.length;i++)layout.layers[i].updateViewport(null);
     ensureRelativeAnchor(self,layout);
    }
@@ -15275,113 +15274,49 @@ ip.onCreate=function(){
 };
 ip.installCamera=function(){
  if(this.cameraPatch)return;
- var self=this,r=this.runtime, sample=r.running_layout||(r.layouts_by_index&&r.layouts_by_index[0]);
+ var self=this,r=this.runtime,sample=r.running_layout||(r.layouts_by_index&&r.layouts_by_index[0]);
  if(!sample)return;
- var proto=Object.getPrototypeOf(sample), nx=proto.scrollToX, ny=proto.scrollToY, nb=proto.boundScrolling, ns=proto.startRunning;
- if(typeof nx!=='function'||typeof ny!=='function'||typeof nb!=='function'||typeof ns!=='function')return;
- var active=null, state=null, starting=null;
- function getState(l){
-  if(active!==l){
-   active=l;
-   state={x:l.scrollX,y:l.scrollY,lastX:l.scrollX,lastY:l.scrollY,
-          refW:r.original_width,refH:r.original_height};
-  }
-  return state;
- }
- function offset(st,axis){
-  return axis?(r.original_height-st.refH)/2:(r.original_width-st.refW)/2;
- }
- function apply(l,st,axis,target,native){
-  var last=axis?'lastY':'lastX', pos=axis?'scrollY':'scrollX';
-  if(!l.unbounded_scrolling){
-   var scale=l.getMinLayerScale(), size=axis?l.height:l.width, draw=axis?r.draw_height:r.draw_width;
-   if(!(scale>0&&draw>0&&size>=0)){
-    native.call(l,target);st[last]=l[pos];return;
-   }
-   var half=draw/scale/2;
-   target=half*2>=size?half:Math.max(half,Math.min(size-half,target));
-  }
-  if(l[pos]!==target){l[pos]=target;r.redraw=true;}
-  st[last]=target;
- }
- function move(l,v,axis,native){
-  if(l.runtime!==r||r.fullscreen_mode!==4||!isFinite(v))return native.call(l,v);
-  var st=getState(l), key=axis?'y':'x', last=axis?'lastY':'lastX', pos=axis?'scrollY':'scrollX';
-  var d=offset(st,axis);
-  if(v!==st[last]||l[pos]!==st[last])st[key]=v-d;
-  apply(l,st,axis,st[key]+d,native);
- }
- function followCenter(l){
-  var ctor=cr.behaviors&&cr.behaviors.scrollto;
-  if(typeof ctor!=='function'||!r.behaviors)return null;
-  var x=0,y=0,count=0;
-  for(var i=0;i<r.behaviors.length;i++){
-   var beh=r.behaviors[i];
-   if(!(beh instanceof ctor)||!beh.my_instances)continue;
-   var all=beh.my_instances.valuesRef();
-   for(var j=0;j<all.length;j++){
-    var obj=all[j];
-    if(!obj.layer||obj.layer.layout!==l||!isFinite(obj.x)||!isFinite(obj.y))continue;
-    var bins=obj.behavior_insts||[];
-    for(var k=0;k<bins.length;k++){
-     var bin=bins[k];
-     if(bin.behavior instanceof ctor){
-      if(bin.enabled){x+=obj.x;y+=obj.y;count++;}
-      break;
-     }
-    }
-   }
-  }
-  return count?{x:x/count,y:y/count}:null;
- }
- var wx=function(v){return move(this,v,0,nx);}, wy=function(v){return move(this,v,1,ny);};
- var wb=function(){
-  if(this.runtime===r&&starting===this){
-   starting=null;active=null;
-   this.scrollX=r.original_width/2;this.scrollY=r.original_height/2;
-  }
-  return nb.apply(this,arguments);
- };
+ var proto=Object.getPrototypeOf(sample),ns=proto.startRunning;
+ if(typeof ns!=='function')return;
  var ws=function(){
   if(this.runtime!==r)return ns.apply(this,arguments);
-  starting=this;active=null;
-  self.relativeAnchor=null;
-  try{
-   var result=ns.apply(this,arguments);
-   if(r.running_layout===this&&r.fullscreen_mode===4){
-    for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
-    ensureRelativeAnchor(self,this);
-    r.redraw=true;
-   }
-   return result;
-  }finally{starting=null;}
- };
- proto.scrollToX=wx;proto.scrollToY=wy;proto.boundScrolling=wb;proto.startRunning=ws;
- function capture(l){
-  var st=getState(l);
-  if(l.scrollX!==st.lastX){st.x=l.scrollX-offset(st,0);st.lastX=l.scrollX;}
-  if(l.scrollY!==st.lastY){st.y=l.scrollY-offset(st,1);st.lastY=l.scrollY;}
-  return {x:st.x,y:st.y};
- }
- function rebase(l,before){
-  var st=getState(l), requested=before||{x:st.x,y:st.y};
-  var dx=offset(st,0),dy=offset(st,1);
-  st.x=requested.x;st.y=requested.y;
-  var follow=followCenter(l);
-  if(follow){
-   st.x=follow.x-dx;st.y=follow.y-dy;
+  self.customCameraLayout=null;self.relativeAnchor=null;
+  var result=ns.apply(this,arguments);
+  if(r.running_layout===this&&r.fullscreen_mode===4){
+   for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
+   ensureRelativeAnchor(self,this);r.redraw=true;
   }
-  apply(l,st,0,st.x+dx,nx);apply(l,st,1,st.y+dy,ny);
-  r.redraw=true;
- }
- this.cameraPatch={capture:capture,rebase:rebase,proto:proto,nx:nx,ny:ny,nb:nb,ns:ns,wx:wx,wy:wy,wb:wb,ws:ws};
+  return result;
+ };
+ proto.startRunning=ws;
+ this.cameraPatch={proto:proto,ns:ns,ws:ws};
 };
-ip.removeCamera=function(){var c=this.cameraPatch;if(!c)return;var p=c.proto;if(p.scrollToX===c.wx)p.scrollToX=c.nx;if(p.scrollToY===c.wy)p.scrollToY=c.ny;if(p.boundScrolling===c.wb)p.boundScrolling=c.nb;if(p.startRunning===c.ws)p.startRunning=c.ns;this.cameraPatch=null;};
+ip.removeCamera=function(){var c=this.cameraPatch;if(!c)return;if(c.proto.startRunning===c.ws)c.proto.startRunning=c.ns;this.cameraPatch=null;this.customCameraLayout=null;};
+ip.positionCamera=function(x,y){
+ var r=this.runtime,l=r.running_layout;
+ if(!this.wrapper||!l||r.fullscreen_mode!==4||!isFinite(x)||!isFinite(y))return;
+ ensureRelativeAnchor(this,l);
+ this.customCameraLayout=l;
+ if(!l.unbounded_scrolling){
+  var scale=l.getMinLayerScale();
+  if(!(scale>0&&isFinite(scale)))return;
+  var halfW=r.draw_width*(1/scale)/2,halfH=r.draw_height*(1/scale)/2;
+  if(x>l.width-halfW)x=l.width-halfW;
+  if(x<halfW)x=halfW;
+  if(y>l.height-halfH)y=l.height-halfH;
+  if(y<halfH)y=halfH;
+ }
+ if(l.scrollX===x&&l.scrollY===y)return;
+ l.scrollX=x;l.scrollY=y;
+ r.redraw=true;
+ for(var i=0;i<l.layers.length;i++)l.layers[i].updateViewport(null);
+};
 ip.log=function(){if(this.properties[4]===1&&typeof console!=='undefined'&&console.log)console.log('[Adaptive Display] '+this.status);};
 ip.refresh=function(){if(this.wrapper&&!this.busy)this.runtime['setSize'](window.innerWidth,window.innerHeight,true);};
 ip.onDestroy=function(){this.removeCamera();if(this.wrapper&&this.proto['setSize']===this.wrapper){this.proto['setSize']=this.native;var r=this.runtime;r.original_width=this.baseW;r.original_height=this.baseH;r.parallax_x_origin=this.baseX;r.parallax_y_origin=this.baseY;}};
 function Cnds(){} Cnds.prototype.OnChanged=function(){return true;}; Cnds.prototype.IsPortrait=function(){return this.portrait;};p.cnds=new Cnds();
-function Acts(){} Acts.prototype.Refresh=function(){this.refresh();};p.acts=new Acts();
+function Acts(){} Acts.prototype.Refresh=function(){this.refresh();};
+Acts.prototype.PositionCamera=function(x,y){this.positionCamera(x,y);};p.acts=new Acts();
 function Exps(){} Exps.prototype.ReferenceWidth=function(ret){ret.set_int(this.runtime.original_width);};Exps.prototype.ReferenceHeight=function(ret){ret.set_int(this.runtime.original_height);};Exps.prototype.Status=function(ret){ret.set_string(this.status);};
 function origin(inst,axis){
  var r=inst.runtime,l=r.running_layout,layer=l&&l.layers[0];
@@ -21905,9 +21840,9 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.LocalStorage,
 	cr.plugins_.Function,
 	cr.plugins_.Text,
-	cr.plugins_.Sprite,
 	cr.plugins_.Mouse,
 	cr.plugins_.Spritefont2,
+	cr.plugins_.Sprite,
 	cr.plugins_.Touch,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
@@ -21950,6 +21885,8 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay.prototype.cnds.OnChanged,
 	cr.plugins_.Touch.prototype.cnds.OnTouchObject,
 	cr.system_object.prototype.acts.AddVar,
+	cr.plugins_.AdaptiveDisplay.prototype.acts.PositionCamera,
+	cr.plugins_.Sprite.prototype.exps.X,
 	cr.plugins_.Spritefont2.prototype.acts.SetVisible,
 	cr.plugins_.Spritefont2.prototype.acts.SetPos,
 	cr.system_object.prototype.acts.SetLayerVisible,
@@ -21971,7 +21908,6 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Sprite.prototype.acts.SetAngle,
 	cr.plugins_.Sprite.prototype.cnds.PickByUID,
 	cr.plugins_.Sprite.prototype.exps.Angle,
-	cr.plugins_.Sprite.prototype.exps.X,
 	cr.plugins_.Mouse.prototype.cnds.OnObjectClicked,
 	cr.plugins_.Sprite.prototype.acts.RotateClockwise,
 	cr.system_object.prototype.acts.Wait,
