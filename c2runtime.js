@@ -15256,7 +15256,6 @@ ip.onCreate=function(){
     self.anchorReady=true;
    }
    var result=self.native.call(r,w,h,true);
-   r.aspect_scale=(r.width/r.height>rw/rh)?r.height/rh:r.width/rw;
    if(layout){
     if(self.cameraPatch && (oldW!==rw||oldH!==rh))
      self.cameraPatch.rebase(layout,cameraBefore);
@@ -21902,13 +21901,13 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
 	cr.plugins_.Button,
-	cr.plugins_.Function,
 	cr.plugins_.LocalStorage,
+	cr.plugins_.Function,
+	cr.plugins_.Text,
 	cr.plugins_.Mouse,
+	cr.plugins_.Spritefont2,
 	cr.plugins_.Sprite,
 	cr.plugins_.Touch,
-	cr.plugins_.Spritefont2,
-	cr.plugins_.Text,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
 	cr.behaviors.scrollto,
