@@ -15238,13 +15238,13 @@ ip.onCreate=function(){
  this.wrapper=function(w,h,force){
   if(this!==r||self.busy||!(w>0&&h>0)||r.fullscreen_mode!==4)return self.native.apply(this,arguments);
   if(!self.cameraPatch)self.installCamera();
+  var changed=r.lastWindowWidth!==w||r.lastWindowHeight!==h;
+  if(!changed&&!force)return;
   var portrait=h>w, a=portrait?2:0;
   var rw=Math.max(1,Number(self.properties[a])|| (portrait?720:1280));
   var rh=Math.max(1,Number(self.properties[a+1])|| (portrait?1280:720));
   var logicalScale=Math.min(w,h)/Math.min(rw,rh);
   rw=w/logicalScale;rh=h/logicalScale;
-  var changed=r.lastWindowWidth!==w||r.lastWindowHeight!==h||r.original_width!==rw||r.original_height!==rh;
-  if(!changed&&!force)return self.native.call(r,w,h,force);
   self.busy=true;
   try{
    var oldW=r.original_width, oldH=r.original_height;
@@ -15256,6 +15256,7 @@ ip.onCreate=function(){
     self.anchorReady=true;
    }
    var result=self.native.call(r,w,h,true);
+   r.aspect_scale=(r.width/r.height>rw/rh)?r.height/rh:r.width/rw;
    if(layout){
     if(self.cameraPatch && (oldW!==rw||oldH!==rh))
      self.cameraPatch.rebase(layout,cameraBefore);
@@ -21904,9 +21905,9 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.LocalStorage,
 	cr.plugins_.Function,
 	cr.plugins_.Text,
+	cr.plugins_.Sprite,
 	cr.plugins_.Mouse,
 	cr.plugins_.Spritefont2,
-	cr.plugins_.Sprite,
 	cr.plugins_.Touch,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
