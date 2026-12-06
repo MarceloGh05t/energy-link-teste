@@ -22752,7 +22752,6 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay.prototype.exps.OriginY,
 	cr.system_object.prototype.exps.originalwindowwidth,
 	cr.system_object.prototype.exps.originalwindowheight,
-	cr.plugins_.Text.prototype.acts.SetPos,
 	cr.plugins_.Sprite.prototype.acts.SetPos,
 	cr.system_object.prototype.exps.layerparallaxx,
 	cr.plugins_.Sprite.prototype.exps.Width,
