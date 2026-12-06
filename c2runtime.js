@@ -15231,6 +15231,7 @@ ip.onCreate=function(){
  var self=this,r=this.runtime;
  this.status='Initializing';this.portrait=false;this.busy=false;
  this.relativeAnchor=null;
+ this.previousReferences=null;
  this.appliedW=0;this.appliedH=0;
  this.proto=Object.getPrototypeOf(r);this.native=this.proto['setSize'];this.wrapper=null;this.anchorReady=false;this.cameraPatch=null;
  this.baseW=r.original_width;this.baseH=r.original_height;this.baseX=r.parallax_x_origin;this.baseY=r.parallax_y_origin;
@@ -15258,6 +15259,7 @@ ip.onCreate=function(){
   try{
    var oldW=r.original_width, oldH=r.original_height;
    var layout=r.running_layout;
+   var previous=layout&&self.relativeAnchor&&self.relativeAnchor.layout===layout?readReferences(self,layout):null;
    var cameraBefore=layout&&self.cameraPatch?self.cameraPatch.capture(layout):null;
    self.portrait=portrait;r.original_width=rw;r.original_height=rh;
    if(!self.anchorReady){
@@ -15274,6 +15276,7 @@ ip.onCreate=function(){
     else {layout.scrollToX(layout.scrollX);layout.scrollToY(layout.scrollY);}
     for(var i=0;i<layout.layers.length;i++)layout.layers[i].updateViewport(null);
     ensureRelativeAnchor(self,layout);
+    self.previousReferences=previous||readReferences(self,layout);
    }
    self.status='OK '+rw+'x'+rh+' canvas '+r.cssWidth+'x'+r.cssHeight+(layout?' camera '+layout.scrollX+','+layout.scrollY:'');
    self.status+=' | input '+rawW+'x'+rawH+' '+source+' '+w+'x'+h+' window '+window.innerWidth+'x'+window.innerHeight;
@@ -15358,11 +15361,13 @@ ip.installCamera=function(){
   if(this.runtime!==r)return ns.apply(this,arguments);
   starting=this;active=null;
   self.relativeAnchor=null;
+  self.previousReferences=null;
   try{
    var result=ns.apply(this,arguments);
    if(r.running_layout===this&&r.fullscreen_mode===4){
     for(var i=0;i<this.layers.length;i++)this.layers[i].updateViewport(null);
     ensureRelativeAnchor(self,this);
+    if(!self.previousReferences)self.previousReferences=readReferences(self,this);
     r.redraw=true;
    }
    return result;
@@ -15431,6 +15436,18 @@ function relativeZero(inst,axis){
 }
 Exps.prototype.RelativeZeroX=function(ret){ret.set_float(relativeZero(this,0));};
 Exps.prototype.RelativeZeroY=function(ret){ret.set_float(relativeZero(this,1));};
+function readReferences(inst,layout){
+ return {layout:layout,ox:origin(inst,0),oy:origin(inst,1),rx:relativeZero(inst,0),ry:relativeZero(inst,1)};
+}
+function previousReference(inst,key,axis,relative){
+ var a=inst.previousReferences,l=inst.runtime.running_layout;
+ if(a&&a.layout===l)return a[key];
+ return relative?relativeZero(inst,axis):origin(inst,axis);
+}
+Exps.prototype.PreviousOriginX=function(ret){ret.set_float(previousReference(this,'ox',0,false));};
+Exps.prototype.PreviousOriginY=function(ret){ret.set_float(previousReference(this,'oy',1,false));};
+Exps.prototype.PreviousRelativeZeroX=function(ret){ret.set_float(previousReference(this,'rx',0,true));};
+Exps.prototype.PreviousRelativeZeroY=function(ret){ret.set_float(previousReference(this,'ry',1,true));};
 p.exps=new Exps();
 }());
 ;
@@ -24319,117 +24336,6 @@ cr.behaviors.Physics = function(runtime)
 }());
 ;
 ;
-cr.behaviors.scrollto = function(runtime)
-{
-	this.runtime = runtime;
-	this.shakeMag = 0;
-	this.shakeStart = 0;
-	this.shakeEnd = 0;
-	this.shakeMode = 0;
-};
-(function ()
-{
-	var behaviorProto = cr.behaviors.scrollto.prototype;
-	behaviorProto.Type = function(behavior, objtype)
-	{
-		this.behavior = behavior;
-		this.objtype = objtype;
-		this.runtime = behavior.runtime;
-	};
-	var behtypeProto = behaviorProto.Type.prototype;
-	behtypeProto.onCreate = function()
-	{
-	};
-	behaviorProto.Instance = function(type, inst)
-	{
-		this.type = type;
-		this.behavior = type.behavior;
-		this.inst = inst;				// associated object instance to modify
-		this.runtime = type.runtime;
-	};
-	var behinstProto = behaviorProto.Instance.prototype;
-	behinstProto.onCreate = function()
-	{
-		this.enabled = (this.properties[0] !== 0);
-	};
-	behinstProto.saveToJSON = function ()
-	{
-		return {
-			"smg": this.behavior.shakeMag,
-			"ss": this.behavior.shakeStart,
-			"se": this.behavior.shakeEnd,
-			"smd": this.behavior.shakeMode
-		};
-	};
-	behinstProto.loadFromJSON = function (o)
-	{
-		this.behavior.shakeMag = o["smg"];
-		this.behavior.shakeStart = o["ss"];
-		this.behavior.shakeEnd = o["se"];
-		this.behavior.shakeMode = o["smd"];
-	};
-	behinstProto.tick = function ()
-	{
-	};
-	function getScrollToBehavior(inst)
-	{
-		var i, len, binst;
-		for (i = 0, len = inst.behavior_insts.length; i < len; ++i)
-		{
-			binst = inst.behavior_insts[i];
-			if (binst.behavior instanceof cr.behaviors.scrollto)
-				return binst;
-		}
-		return null;
-	};
-	behinstProto.tick2 = function ()
-	{
-		if (!this.enabled)
-			return;
-		var all = this.behavior.my_instances.valuesRef();
-		var sumx = 0, sumy = 0;
-		var i, len, binst, count = 0;
-		for (i = 0, len = all.length; i < len; i++)
-		{
-			binst = getScrollToBehavior(all[i]);
-			if (!binst || !binst.enabled)
-				continue;
-			sumx += all[i].x;
-			sumy += all[i].y;
-			++count;
-		}
-		var layout = this.inst.layer.layout;
-		var now = this.runtime.kahanTime.sum;
-		var offx = 0, offy = 0;
-		if (now >= this.behavior.shakeStart && now < this.behavior.shakeEnd)
-		{
-			var mag = this.behavior.shakeMag * Math.min(this.runtime.timescale, 1);
-			if (this.behavior.shakeMode === 0)
-				mag *= 1 - (now - this.behavior.shakeStart) / (this.behavior.shakeEnd - this.behavior.shakeStart);
-			var a = Math.random() * Math.PI * 2;
-			var d = Math.random() * mag;
-			offx = Math.cos(a) * d;
-			offy = Math.sin(a) * d;
-		}
-		layout.scrollToX(sumx / count + offx);
-		layout.scrollToY(sumy / count + offy);
-	};
-	function Acts() {};
-	Acts.prototype.Shake = function (mag, dur, mode)
-	{
-		this.behavior.shakeMag = mag;
-		this.behavior.shakeStart = this.runtime.kahanTime.sum;
-		this.behavior.shakeEnd = this.behavior.shakeStart + dur;
-		this.behavior.shakeMode = mode;
-	};
-	Acts.prototype.SetEnabled = function (e)
-	{
-		this.enabled = (e !== 0);
-	};
-	behaviorProto.acts = new Acts();
-}());
-;
-;
 cr.behaviors.solid = function(runtime)
 {
 	this.runtime = runtime;
@@ -24478,17 +24384,16 @@ cr.behaviors.solid = function(runtime)
 cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
-	cr.plugins_.Browser,
 	cr.plugins_.Button,
+	cr.plugins_.Browser,
 	cr.plugins_.LocalStorage,
 	cr.plugins_.Function,
-	cr.plugins_.Mouse,
 	cr.plugins_.Spritefont2,
-	cr.plugins_.Touch,
 	cr.plugins_.Sprite,
 	cr.plugins_.Text,
+	cr.plugins_.Mouse,
+	cr.plugins_.Touch,
 	cr.behaviors.Fade,
-	cr.behaviors.scrollto,
 	cr.behaviors.solid,
 	cr.behaviors.Physics,
 	cr.system_object.prototype.cnds.IsGroupActive,
