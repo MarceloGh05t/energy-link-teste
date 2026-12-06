@@ -22756,6 +22756,7 @@ cr.getObjectRefTable = function () { return [
 	cr.system_object.prototype.cnds.CompareVar,
 	cr.plugins_.Text.prototype.acts.AppendText,
 	cr.plugins_.AdaptiveDisplay.prototype.exps.Status,
+	cr.plugins_.Browser.prototype.exps.ExecJS,
 	cr.system_object.prototype.acts.AddVar,
 	cr.plugins_.Touch.prototype.cnds.OnTouchObject,
 	cr.plugins_.Browser.prototype.acts.ExecJs,
