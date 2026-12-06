@@ -15231,20 +15231,29 @@ ip.onCreate=function(){
  var self=this,r=this.runtime;
  this.status='Initializing';this.portrait=false;this.busy=false;
  this.relativeAnchor=null;
+ this.appliedW=0;this.appliedH=0;
  this.proto=Object.getPrototypeOf(r);this.native=this.proto['setSize'];this.wrapper=null;this.anchorReady=false;this.cameraPatch=null;
  this.baseW=r.original_width;this.baseH=r.original_height;this.baseX=r.parallax_x_origin;this.baseY=r.parallax_y_origin;
  if(typeof this.native!=='function'||r.fullscreen_mode!==4){this.status='Requires Letterbox scale (4)';this.log();return;}
  this.installCamera();
  this.wrapper=function(w,h,force){
   if(this!==r||self.busy||!(w>0&&h>0)||r.fullscreen_mode!==4)return self.native.apply(this,arguments);
+  var rawW=w,rawH=h,source='input';
+  var root=typeof document!=='undefined'&&!r.isDomFree?document.documentElement:null;
+  if(root&&root.clientWidth>0&&root.clientHeight>0){
+   w=root.clientWidth;h=root.clientHeight;source='client';
+  }
   if(!self.cameraPatch)self.installCamera();
   var portrait=h>w, a=portrait?2:0;
   var rw=Math.max(1,Number(self.properties[a])|| (portrait?720:1280));
   var rh=Math.max(1,Number(self.properties[a+1])|| (portrait?1280:720));
   var logicalScale=Math.min(w,h)/Math.min(rw,rh);
   rw=w/logicalScale;rh=h/logicalScale;
-  var changed=r.lastWindowWidth!==w||r.lastWindowHeight!==h||r.original_width!==rw||r.original_height!==rh;
-  if(!changed&&!force)return self.native.call(r,w,h,force);
+  var changed=self.appliedW!==w||self.appliedH!==h||r.original_width!==rw||r.original_height!==rh;
+  if(!changed&&!force){
+   r.lastWindowWidth=rawW;r.lastWindowHeight=rawH;
+   return;
+  }
   self.busy=true;
   try{
    var oldW=r.original_width, oldH=r.original_height;
@@ -15255,8 +15264,9 @@ ip.onCreate=function(){
     r.parallax_x_origin=self.baseX;r.parallax_y_origin=self.baseY;
     self.anchorReady=true;
    }
-   var inputWindowW=window.innerWidth,inputWindowH=window.innerHeight;
    var result=self.native.call(r,w,h,true);
+   self.appliedW=w;self.appliedH=h;
+   r.lastWindowWidth=rawW;r.lastWindowHeight=rawH;
    r.aspect_scale=(r.width/r.height>rw/rh)?r.height/rh:r.width/rw;
    if(layout){
     if(self.cameraPatch && (oldW!==rw||oldH!==rh))
@@ -15266,7 +15276,7 @@ ip.onCreate=function(){
     ensureRelativeAnchor(self,layout);
    }
    self.status='OK '+rw+'x'+rh+' canvas '+r.cssWidth+'x'+r.cssHeight+(layout?' camera '+layout.scrollX+','+layout.scrollY:'');
-   self.status+=' | input '+w+'x'+h+' window '+inputWindowW+'x'+inputWindowH+' -> '+window.innerWidth+'x'+window.innerHeight;
+   self.status+=' | input '+rawW+'x'+rawH+' '+source+' '+w+'x'+h+' window '+window.innerWidth+'x'+window.innerHeight;
    self.log();
    if(layout)r.trigger(p.cnds.OnChanged,self);
    return result;
@@ -15291,7 +15301,7 @@ ip.installCamera=function(){
   return state;
  }
  function offset(st,axis){
-  return axis?(r.original_height-st.refH):(r.original_width-st.refW);
+  return axis?(r.original_height-st.refH)/2:(r.original_width-st.refW)/2;
  }
  function apply(l,st,axis,target,native){
   var last=axis?'lastY':'lastX', pos=axis?'scrollY':'scrollX';
@@ -22709,11 +22719,11 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Button,
 	cr.plugins_.LocalStorage,
 	cr.plugins_.Function,
-	cr.plugins_.Text,
-	cr.plugins_.Sprite,
 	cr.plugins_.Mouse,
 	cr.plugins_.Spritefont2,
 	cr.plugins_.Touch,
+	cr.plugins_.Sprite,
+	cr.plugins_.Text,
 	cr.behaviors.Fade,
 	cr.behaviors.EightDir,
 	cr.behaviors.scrollto,
@@ -22733,7 +22743,6 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Sprite.prototype.acts.SetX,
 	cr.plugins_.Sprite.prototype.acts.SetY,
 	cr.system_object.prototype.cnds.OnLayoutStart,
-	cr.plugins_.Browser.prototype.acts.ExecJs,
 	cr.plugins_.AdaptiveDisplay.prototype.acts.Refresh,
 	cr.plugins_.Text.prototype.acts.SetText,
 	cr.system_object.prototype.exps.scrollx,
@@ -22760,6 +22769,7 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.Browser.prototype.exps.ExecJS,
 	cr.system_object.prototype.acts.AddVar,
 	cr.plugins_.Touch.prototype.cnds.OnTouchObject,
+	cr.plugins_.Browser.prototype.acts.ExecJs,
 	cr.system_object.prototype.exps.replace,
 	cr.system_object.prototype.exps.urlencode,
 	cr.plugins_.Text.prototype.exps.Text,
