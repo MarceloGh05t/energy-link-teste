@@ -1,5 +1,5 @@
 ﻿{
-	"version": 1796605527,
+	"version": 1797116223,
 	"fileList": [
 		"data.js",
 		"c2runtime.js",
@@ -12,8 +12,6 @@
 		"images/bandeirafim-sheet0.png",
 		"images/fontefase.png",
 		"images/capa_jogo-sheet0.png",
-		"images/sprite-sheet0.png",
-		"images/sprite2-sheet0.png",
 		"icon-16.png",
 		"icon-32.png",
 		"icon-114.png",
