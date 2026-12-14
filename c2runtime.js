@@ -22347,8 +22347,10 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay.prototype.exps.PreviousRelativeZeroX,
 	cr.plugins_.Sprite.prototype.exps.Y,
 	cr.plugins_.AdaptiveDisplay.prototype.exps.PreviousRelativeZeroY,
-	cr.plugins_.Text.prototype.acts.SetText,
 	cr.plugins_.Touch.prototype.cnds.OnTouchObject,
+	cr.plugins_.AdaptiveDisplay.prototype.cnds.IsPortrait,
+	cr.plugins_.Text.prototype.acts.SetText,
+	cr.system_object.prototype.cnds.Else,
 	cr.plugins_.Spritefont2.prototype.acts.SetVisible,
 	cr.plugins_.Spritefont2.prototype.acts.SetPos,
 	cr.system_object.prototype.acts.SetLayerVisible,
@@ -22395,6 +22397,5 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.LocalStorage.prototype.exps.ItemValue,
 	cr.plugins_.LocalStorage.prototype.cnds.OnItemMissing,
 	cr.system_object.prototype.cnds.EveryTick,
-	cr.system_object.prototype.cnds.Else,
 	cr.system_object.prototype.exps.abs
 ];};
