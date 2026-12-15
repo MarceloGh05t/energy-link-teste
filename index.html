@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de iframe — Jogo da Velha</title>
+<style>
+:root { color-scheme: light; font: 15px/1.5 system-ui, sans-serif; color: #22313c; background: #eef1f4; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: white; border-bottom: 1px solid #dce1e6; padding: 18px 24px; }
+h1 { font-size: 20px; margin: 0 0 12px; }
+.controls { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+input, select, button { font: inherit; border: 1px solid #b8c2cb; border-radius: 6px; padding: 7px 10px; min-height: 38px; background: white; color: inherit; }
+input { width: 92px; }
+button { cursor: pointer; }
+button:hover { background: #edf3f8; }
+button.primary { background: #176d72; border-color: #176d72; color: #fff; }
+button.primary:hover { background: #10585c; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #147daf; outline-offset: 2px; }
+#status { margin: 12px 0 0; font-size: 13px; color: #495b68; }
+.stage { padding: 24px; overflow: auto; }
+.frame-wrap { width: max-content; margin: 0 auto; outline: 1px solid #aebac4; background: #5addd0; }
+iframe { display: block; border: 0; width: 960px; height: 540px; background: #5addd0; }
+iframe:fullscreen { width: 100vw !important; height: 100vh !important; }
+.note { margin: 0; padding: 0 24px 24px; color: #495b68; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Teste de iframe — Jogo da Velha</h1>
+  <form class="controls" id="controls">
+    <label>Dimensões
+      <select id="preset">
+        <option value="960,540" selected>960 × 540 — Novo</option>
+        <option value="854,480">854 × 480 — Antigo</option>
+        <option value="800,600">800 × 600 — 4:3</option>
+        <option value="1280,720">1280 × 720 — Paisagem</option>
+        <option value="540,960">540 × 960 — Retrato</option>
+        <option value="720,1280">720 × 1280 — Retrato</option>
+        <option value="360,640">360 × 640 — Celular</option>
+        <option value="custom">Personalizado</option>
+      </select>
+    </label>
+    <label>Largura (px)<input id="width" type="number" value="960" min="1" max="10000" required></label>
+    <label>Altura (px)<input id="height" type="number" value="540" min="1" max="10000" required></label>
+    <button class="primary" type="submit">Aplicar</button>
+    <button type="button" id="rotate">Girar</button>
+    <button type="button" id="fullscreen">Tela cheia</button>
+    <button type="button" id="reload">Recarregar jogo</button>
+  </form>
+  <p id="status" aria-live="polite">Iframe: 960 × 540 px</p>
+</header>
+<main>
+  <div class="stage">
+    <div class="frame-wrap">
+      <iframe id="game" title="Jogo em teste" src="./jogo.html" width="960" height="540" allow="fullscreen; autoplay" allowfullscreen></iframe>
+    </div>
+  </div>
+  <p class="note">Arquivo carregado: jogo.html, na mesma pasta desta página. O iframe conserva as dimensões reais em pixels CSS; em telas menores, a página permite rolagem em vez de reduzir a janela automaticamente. Mudar as dimensões não recarrega a partida.</p>
+</main>
+<script>
+"use strict";
+const game = document.getElementById("game");
+const preset = document.getElementById("preset");
+const width = document.getElementById("width");
+const height = document.getElementById("height");
+const status = document.getElementById("status");
+const controls = document.getElementById("controls");
+
+function updateStatus() {
+  const rect = game.getBoundingClientRect();
+  status.textContent = "Iframe: " + Math.round(rect.width) + " × " + Math.round(rect.height) + " px" +
+    (document.fullscreenElement === game ? " — Tela cheia" : "");
+}
+function applySize(w, h) {
+  if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > 10000 || h > 10000) return;
+  game.width = String(w);
+  game.height = String(h);
+  game.style.width = w + "px";
+  game.style.height = h + "px";
+  width.value = String(w);
+  height.value = String(h);
+  const key = w + "," + h;
+  preset.value = Array.from(preset.options).some(option => option.value === key) ? key : "custom";
+  updateStatus();
+}
+controls.addEventListener("submit", event => {
+  event.preventDefault();
+  applySize(Number(width.value), Number(height.value));
+});
+preset.addEventListener("change", () => {
+  if (preset.value !== "custom") applySize(...preset.value.split(",").map(Number));
+});
+[width, height].forEach(input => input.addEventListener("input", () => { preset.value = "custom"; }));
+document.getElementById("rotate").addEventListener("click", () => {
+  if (controls.reportValidity()) applySize(Number(height.value), Number(width.value));
+});
+document.getElementById("reload").addEventListener("click", () => { game.src = "./jogo.html"; });
+document.getElementById("fullscreen").addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await game.requestFullscreen();
+  } catch (e) {
+    status.textContent = "Não foi possível iniciar tela cheia. Verifique a permissão do navegador.";
+  }
+});
+document.addEventListener("fullscreenchange", updateStatus);
+window.addEventListener("resize", updateStatus);
+if (typeof ResizeObserver !== "undefined") new ResizeObserver(updateStatus).observe(game);
+applySize(960, 540);
+</script>
+</body>
+</html>
