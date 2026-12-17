@@ -1,115 +1,136 @@
-<!doctype html>
-<html lang="pt-BR">
+﻿<!DOCTYPE html>
+<html>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teste de iframe — Jogo da Velha</title>
-<style>
-:root { color-scheme: light; font: 15px/1.5 system-ui, sans-serif; color: #22313c; background: #eef1f4; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-header { background: white; border-bottom: 1px solid #dce1e6; padding: 18px 24px; }
-h1 { font-size: 20px; margin: 0 0 12px; }
-.controls { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
-input, select, button { font: inherit; border: 1px solid #b8c2cb; border-radius: 6px; padding: 7px 10px; min-height: 38px; background: white; color: inherit; }
-input { width: 92px; }
-button { cursor: pointer; }
-button:hover { background: #edf3f8; }
-button.primary { background: #176d72; border-color: #176d72; color: #fff; }
-button.primary:hover { background: #10585c; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #147daf; outline-offset: 2px; }
-#status { margin: 12px 0 0; font-size: 13px; color: #495b68; }
-.stage { padding: 24px; overflow: auto; }
-.frame-wrap { width: max-content; margin: 0 auto; outline: 1px solid #aebac4; background: #5addd0; }
-iframe { display: block; border: 0; width: 960px; height: 540px; background: #5addd0; }
-iframe:fullscreen { width: 100vw !important; height: 100vh !important; }
-.note { margin: 0; padding: 0 24px 24px; color: #495b68; font-size: 13px; }
-</style>
-</head>
-<body>
-<header>
-  <h1>Teste de iframe — Jogo da Velha</h1>
-  <form class="controls" id="controls">
-    <label>Dimensões
-      <select id="preset">
-        <option value="960,540" selected>960 × 540 — Novo</option>
-        <option value="854,480">854 × 480 — Antigo</option>
-        <option value="800,600">800 × 600 — 4:3</option>
-        <option value="1280,720">1280 × 720 — Paisagem</option>
-        <option value="540,960">540 × 960 — Retrato</option>
-        <option value="720,1280">720 × 1280 — Retrato</option>
-        <option value="360,640">360 × 640 — Celular</option>
-        <option value="custom">Personalizado</option>
-      </select>
-    </label>
-    <label>Largura (px)<input id="width" type="number" value="960" min="1" max="10000" required></label>
-    <label>Altura (px)<input id="height" type="number" value="540" min="1" max="10000" required></label>
-    <button class="primary" type="submit">Aplicar</button>
-    <button type="button" id="rotate">Girar</button>
-    <button type="button" id="fullscreen">Tela cheia</button>
-    <button type="button" id="reload">Recarregar jogo</button>
-  </form>
-  <p id="status" aria-live="polite">Iframe: 960 × 540 px</p>
-</header>
-<main>
-  <div class="stage">
-    <div class="frame-wrap">
-      <iframe id="game" title="Jogo em teste" src="./jogo.html" width="960" height="540" allow="fullscreen; autoplay" allowfullscreen></iframe>
-    </div>
-  </div>
-  <p class="note">Arquivo carregado: jogo.html, na mesma pasta desta página. O iframe conserva as dimensões reais em pixels CSS; em telas menores, a página permite rolagem em vez de reduzir a janela automaticamente. Mudar as dimensões não recarrega a partida.</p>
-</main>
-<script>
-"use strict";
-const game = document.getElementById("game");
-const preset = document.getElementById("preset");
-const width = document.getElementById("width");
-const height = document.getElementById("height");
-const status = document.getElementById("status");
-const controls = document.getElementById("controls");
+    <meta charset="UTF-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
+	<title>New project</title>
+	
+	<!-- Standardised web app manifest -->
+	<link rel="manifest" href="appmanifest.json" />
+	
+	<!-- Allow fullscreen mode on iOS devices. (These are Apple specific meta tags.) -->
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, minimal-ui" />
+	<meta name="apple-mobile-web-app-capable" content="yes" />
+	<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+	<link rel="apple-touch-icon" sizes="256x256" href="icon-256.png" />
+	<meta name="HandheldFriendly" content="true" />
+	
+	<!-- Chrome for Android web app tags -->
+	<meta name="mobile-web-app-capable" content="yes" />
+	<link rel="shortcut icon" sizes="256x256" href="icon-256.png" />
 
-function updateStatus() {
-  const rect = game.getBoundingClientRect();
-  status.textContent = "Iframe: " + Math.round(rect.width) + " × " + Math.round(rect.height) + " px" +
-    (document.fullscreenElement === game ? " — Tela cheia" : "");
-}
-function applySize(w, h) {
-  if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > 10000 || h > 10000) return;
-  game.width = String(w);
-  game.height = String(h);
-  game.style.width = w + "px";
-  game.style.height = h + "px";
-  width.value = String(w);
-  height.value = String(h);
-  const key = w + "," + h;
-  preset.value = Array.from(preset.options).some(option => option.value === key) ? key : "custom";
-  updateStatus();
-}
-controls.addEventListener("submit", event => {
-  event.preventDefault();
-  applySize(Number(width.value), Number(height.value));
-});
-preset.addEventListener("change", () => {
-  if (preset.value !== "custom") applySize(...preset.value.split(",").map(Number));
-});
-[width, height].forEach(input => input.addEventListener("input", () => { preset.value = "custom"; }));
-document.getElementById("rotate").addEventListener("click", () => {
-  if (controls.reportValidity()) applySize(Number(height.value), Number(width.value));
-});
-document.getElementById("reload").addEventListener("click", () => { game.src = "./jogo.html"; });
-document.getElementById("fullscreen").addEventListener("click", async () => {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await game.requestFullscreen();
-  } catch (e) {
-    status.textContent = "Não foi possível iniciar tela cheia. Verifique a permissão do navegador.";
-  }
-});
-document.addEventListener("fullscreenchange", updateStatus);
-window.addEventListener("resize", updateStatus);
-if (typeof ResizeObserver !== "undefined") new ResizeObserver(updateStatus).observe(game);
-applySize(960, 540);
-</script>
-</body>
-</html>
+    <!-- All margins and padding must be zero for the canvas to fill the screen. -->
+	<style type="text/css">
+		* {
+			padding: 0;
+			margin: 0;
+		}
+		html, body {
+			background: #000;
+			color: #fff;
+			overflow: hidden;
+			touch-action: none;
+			-ms-touch-action: none;
+		}
+		canvas {
+			touch-action-delay: none;
+			touch-action: none;
+			-ms-touch-action: none;
+		}
+    </style>
+	
+
+</head> 
+ 
+<body> 
+	<div id="fb-root"></div>
+	
+	<script>
+	// Issue a warning if trying to preview an exported project on disk.
+	(function(){
+		// Check for running exported on file protocol
+		if (window.location.protocol.substr(0, 4) === "file")
+		{
+			alert("Exported games won't work until you upload them. (When running on the file:/// protocol, browsers block many features from working for security reasons.)");
+		}
+	})();
+	</script>
+	
+	<!-- The canvas must be inside a div called c2canvasdiv -->
+	<div id="c2canvasdiv">
+	
+		<!-- The canvas the project will render to.  If you change its ID, don't forget to change the
+		ID the runtime looks for in the jQuery events above (ready() and cr_sizeCanvas()). -->
+		<canvas id="c2canvas" width="1280" height="720">
+			<!-- This text is displayed if the visitor's browser does not support HTML5.
+			You can change it, but it is a good idea to link to a description of a browser
+			and provide some links to download some popular HTML5-compatible browsers. -->
+			<h1>Your browser does not appear to support HTML5.  Try upgrading your browser to the latest version.  <a href="http://www.whatbrowser.org">What is a browser?</a>
+			<br/><br/><a href="http://www.microsoft.com/windows/internet-explorer/default.aspx">Microsoft Internet Explorer</a><br/>
+			<a href="http://www.mozilla.com/firefox/">Mozilla Firefox</a><br/>
+			<a href="http://www.google.com/chrome/">Google Chrome</a><br/>
+			<a href="http://www.apple.com/safari/download/">Apple Safari</a></h1>
+		</canvas>
+		
+	</div>
+	
+	<!-- Pages load faster with scripts at the bottom -->
+	
+	<!-- Construct 2 exported games require jQuery. -->
+	<script src="jquery-3.4.1.min.js"></script>
+
+
+	
+    <!-- The runtime script.  You can rename it, but don't forget to rename the reference here as well.
+    This file will have been minified and obfuscated if you enabled "Minify script" during export. -->
+	<script src="c2runtime.js"></script>
+
+    <script>
+		// Start the Construct 2 project running on window load.
+		jQuery(document).ready(function ()
+		{			
+			// Create new runtime using the c2canvas
+			cr_createRuntime("c2canvas");
+		});
+		
+		// Pause and resume on page becoming visible/invisible
+		function onVisibilityChanged() {
+			if (document.hidden || document.mozHidden || document.webkitHidden || document.msHidden)
+				cr_setSuspended(true);
+			else
+				cr_setSuspended(false);
+		};
+		
+		document.addEventListener("visibilitychange", onVisibilityChanged, false);
+		document.addEventListener("mozvisibilitychange", onVisibilityChanged, false);
+		document.addEventListener("webkitvisibilitychange", onVisibilityChanged, false);
+		document.addEventListener("msvisibilitychange", onVisibilityChanged, false);
+		
+		function OnRegisterSWError(e)
+		{
+			console.warn("Failed to register service worker: ", e);
+		};
+		
+		// Runtime calls this global method when ready to start caching (i.e. after startup).
+		// This registers the service worker which caches resources for offline support.
+		window.C2_RegisterSW = function C2_RegisterSW()
+		{
+			if (!navigator.serviceWorker)
+				return;		// no SW support, ignore call
+			
+			try {
+				navigator.serviceWorker.register("sw.js", { scope: "./" })
+				.then(function (reg)
+				{
+					console.log("Registered service worker on " + reg.scope);
+				})
+				.catch(OnRegisterSWError);
+			}
+			catch (e)
+			{
+				OnRegisterSWError(e);
+			}
+		};
+    </script>
+</body> 
+</html> 

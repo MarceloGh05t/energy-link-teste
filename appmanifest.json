@@ -1,6 +1,6 @@
 ﻿{
-	"name": "Tic tac toe",
-	"short_name": "Tic tac toe",
+	"name": "New project",
+	"short_name": "New project",
 	"start_url": "index.html",
 	"display": "fullscreen",
 	"orientation": "landscape",
