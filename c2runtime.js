@@ -17644,5 +17644,6 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay.prototype.exps.RelativeZeroX,
 	cr.plugins_.Sprite.prototype.exps.Y,
 	cr.plugins_.AdaptiveDisplay.prototype.exps.PreviousRelativeZeroY,
-	cr.plugins_.AdaptiveDisplay.prototype.exps.RelativeZeroY
+	cr.plugins_.AdaptiveDisplay.prototype.exps.RelativeZeroY,
+	cr.system_object.prototype.acts.SetLayoutAngle
 ];};
