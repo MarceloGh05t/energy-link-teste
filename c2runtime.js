@@ -20991,8 +20991,6 @@ cr.getObjectRefTable = function () { return [
 	cr.system_object.prototype.exps["int"],
 	cr.plugins_.LocalStorage.prototype.exps.ItemValue,
 	cr.plugins_.LocalStorage.prototype.cnds.OnItemMissing,
-	cr.plugins_.AdaptiveDisplay.prototype.cnds.OnChanged,
-	cr.plugins_.Spritefont2.prototype.acts.SetPos,
 	cr.system_object.prototype.cnds.EveryTick,
 	cr.system_object.prototype.cnds.Else,
 	cr.system_object.prototype.exps.abs
