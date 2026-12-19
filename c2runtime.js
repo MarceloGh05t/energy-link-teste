@@ -20914,15 +20914,15 @@ cr.behaviors.Pin = function(runtime)
 	behaviorProto.exps = new Exps();
 }());
 cr.getObjectRefTable = function () { return [
+	cr.plugins_.Button,
+	cr.plugins_.Function,
+	cr.plugins_.LocalStorage,
+	cr.plugins_.Touch,
+	cr.plugins_.Mouse,
+	cr.plugins_.Spritefont2,
+	cr.plugins_.Sprite,
 	cr.plugins_.AdaptiveDisplay,
 	cr.plugins_.Arr,
-	cr.plugins_.Button,
-	cr.plugins_.LocalStorage,
-	cr.plugins_.Function,
-	cr.plugins_.Sprite,
-	cr.plugins_.Mouse,
-	cr.plugins_.Touch,
-	cr.plugins_.Spritefont2,
 	cr.behaviors.Pin,
 	cr.behaviors.Fade,
 	cr.system_object.prototype.cnds.IsGroupActive,
