@@ -1,11 +1,12 @@
 ﻿{
-	"version": 1797725833,
+	"version": 1798099061,
 	"fileList": [
 		"data.js",
 		"c2runtime.js",
 		"jquery-3.4.1.min.js",
 		"offlineClient.js",
 		"images/fundo_jogo-sheet0.png",
+		"images/fundo_jogo-sheet1.png",
 		"images/pecacaminho-sheet0.png",
 		"images/pontoinicio-sheet0.png",
 		"images/pontofim-sheet0.png",
