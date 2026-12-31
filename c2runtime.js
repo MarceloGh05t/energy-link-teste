@@ -17642,7 +17642,6 @@ cr.getObjectRefTable = function () { return [
 	cr.plugins_.AdaptiveDisplay.prototype.cnds.OnChanged,
 	cr.plugins_.AdaptiveDisplay.prototype.exps.PreviousRelativeZeroX,
 	cr.plugins_.AdaptiveDisplay.prototype.exps.RelativeZeroX,
-	cr.plugins_.Sprite.prototype.exps.Y,
 	cr.plugins_.AdaptiveDisplay.prototype.exps.PreviousRelativeZeroY,
 	cr.plugins_.AdaptiveDisplay.prototype.exps.RelativeZeroY
 ];};
